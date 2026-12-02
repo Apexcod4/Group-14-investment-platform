@@ -4,28 +4,27 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 
-@Service                                         // "this class holds business rules"
+@Service
 public class WalletService {
 
-    private final WalletRepository walletRepository;           // our clerk for wallets
-    private final TransactionRepository transactionRepository; // our clerk for statement lines
+    private final WalletRepository walletRepository;
+    private final TransactionRepository transactionRepository;
 
     public WalletService(WalletRepository walletRepository,
                          TransactionRepository transactionRepository) {
-        this.walletRepository = walletRepository;              // Spring hands us the clerks
-        this.transactionRepository = transactionRepository;    // automatically
+        this.walletRepository = walletRepository;
+        this.transactionRepository = transactionRepository;
     }
 
-    // Make a wallet for a user (or return the one they already have)
     public Wallet createWallet(Long userId) {
-        return walletRepository.findByUserId(userId)           // look for an existing wallet
-                .orElseGet(() -> walletRepository.save(new Wallet(userId))); // none? make one
+        return walletRepository.findByUserId(userId)
+                .orElseGet(() -> walletRepository.save(new Wallet(userId)));
     }
 
-    // Get a user's wallet, or send back a "404 not found" error
     public Wallet getWallet(Long userId) {
         return walletRepository.findByUserId(userId)
                 .orElseThrow(() -> new ResponseStatusException(
@@ -33,39 +32,10 @@ public class WalletService {
     }
 
     // ADD money
-    @Transactional                               // all-or-nothing: if anything fails, undo everything
-    public WalletTransaction credit(Long userId, long amount,
-                                    String reference, String description) {
-
-        if (amount <= 0) {                       // can't add zero or negative money
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "Amount must be greater than zero");
-        }
-
-        Optional<WalletTransaction> existing =
-                transactionRepository.findByReference(reference);
-        if (existing.isPresent()) {              // this reference was already used?
-            return existing.get();               // then do nothing; never add the money twice
-        }
-
-        Wallet wallet = walletRepository.findByUserIdForUpdate(userId) // get wallet, locked
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Wallet not found"));
-
-        wallet.setBalance(wallet.getBalance() + amount);       // new balance = old + amount
-        walletRepository.save(wallet);                         // save the new balance
-
-        return transactionRepository.save(new WalletTransaction( // write the statement line
-                wallet.getId(), "CREDIT", amount,
-                wallet.getBalance(), reference, description));
-    }
-
-    // TAKE money out (Member D's part will call this when a user invests)
     @Transactional
-    public WalletTransaction debit(Long userId, long amount,
-                                   String reference, String description) {
+    public WalletTransaction credit(Long userId, BigDecimal amount, String reference) {
 
-        if (amount <= 0) {
+        if (amount.compareTo(BigDecimal.ZERO) <= 0) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST, "Amount must be greater than zero");
         }
@@ -73,36 +43,59 @@ public class WalletService {
         Optional<WalletTransaction> existing =
                 transactionRepository.findByReference(reference);
         if (existing.isPresent()) {
-            return existing.get();               // already done, don't take money twice
+            return existing.get();               // same reference twice = do nothing
         }
 
         Wallet wallet = walletRepository.findByUserIdForUpdate(userId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Wallet not found"));
 
-        if (wallet.getBalance() < amount) {      // not enough money?
-            throw new ResponseStatusException(   // this is your "low funds notice"
-                    HttpStatus.BAD_REQUEST, "Insufficient funds");
-        }
-
-        wallet.setBalance(wallet.getBalance() - amount);       // new balance = old - amount
+        wallet.setBalance(wallet.getBalance().add(amount));
         walletRepository.save(wallet);
 
         return transactionRepository.save(new WalletTransaction(
-                wallet.getId(), "DEBIT", amount,
-                wallet.getBalance(), reference, description));
+                wallet.getId(), "CREDIT", amount, reference, "COMPLETED"));
     }
 
-    // Yes/no: can this user afford this amount? (others can call this)
-    public boolean canAfford(Long userId, long amount) {
+    // TAKE money out
+    @Transactional
+    public WalletTransaction debit(Long userId, BigDecimal amount, String reference) {
+
+        if (amount.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Amount must be greater than zero");
+        }
+
+        Optional<WalletTransaction> existing =
+                transactionRepository.findByReference(reference);
+        if (existing.isPresent()) {
+            return existing.get();
+        }
+
+        Wallet wallet = walletRepository.findByUserIdForUpdate(userId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Wallet not found"));
+
+        if (wallet.getBalance().compareTo(amount) < 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Insufficient funds");
+        }
+
+        wallet.setBalance(wallet.getBalance().subtract(amount));
+        walletRepository.save(wallet);
+
+        return transactionRepository.save(new WalletTransaction(
+                wallet.getId(), "DEBIT", amount, reference, "COMPLETED"));
+    }
+
+    public boolean canAfford(Long userId, BigDecimal amount) {
         return walletRepository.findByUserId(userId)
-                .map(wallet -> wallet.getBalance() >= amount)  // true if balance is enough
-                .orElse(false);                                // no wallet = false
+                .map(wallet -> wallet.getBalance().compareTo(amount) >= 0)
+                .orElse(false);
     }
 
-    // The bank statement: every line for this user, newest first
     public List<WalletTransaction> getHistory(Long userId) {
-        Wallet wallet = getWallet(userId);                     // find their wallet first
+        Wallet wallet = getWallet(userId);
         return transactionRepository
                 .findByWalletIdOrderByCreatedAtDesc(wallet.getId());
     }

@@ -1,45 +1,51 @@
 package com.kernel.wallet;
 
 import jakarta.persistence.*;
-import java.time.LocalDateTime;                  // a date and time type
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "wallet_transactions")             // another table: the "bank statement"
+@Table(name = "transactions")                    // Member E's table, not a new one
 public class WalletTransaction {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;                             // ID of this statement line
+    private Long id;
 
-    private Long walletId;                       // which wallet this line belongs to
-    private String type;                         // "CREDIT" (money in) or "DEBIT" (money out)
-    private long amount;                         // how much, in kobo
-    private long balanceAfter;                   // what the balance was right after this
+    private Long walletId;                       // maps to wallet_id
+    private Long assetId;                        // maps to asset_id (empty for wallet funding)
+    private String type;                         // "CREDIT" or "DEBIT"
 
-    @Column(unique = true, nullable = false)     // no two lines may share a reference
-    private String reference;                    // unique code, stops the same payment counting twice
+    @Column(precision = 19, scale = 4)
+    private BigDecimal amount;                   // naira
 
-    private String description;                  // e.g. "Test-mode funding"
-    private LocalDateTime createdAt = LocalDateTime.now(); // time of creation, filled automatically
+    @Column(precision = 19, scale = 6)
+    private BigDecimal units;                    // asset units (empty for wallet funding)
 
-    public WalletTransaction() {}                // empty constructor for the database tool
+    @Column(unique = true, nullable = false)
+    private String reference;
 
-    public WalletTransaction(Long walletId, String type, long amount,
-                             long balanceAfter, String reference, String description) {
-        this.walletId = walletId;                // copy each value into the matching field
+    private String status;                       // e.g. "COMPLETED"
+    private LocalDateTime createdAt = LocalDateTime.now();
+
+    public WalletTransaction() {}
+
+    public WalletTransaction(Long walletId, String type, BigDecimal amount,
+                             String reference, String status) {
+        this.walletId = walletId;
         this.type = type;
         this.amount = amount;
-        this.balanceAfter = balanceAfter;
         this.reference = reference;
-        this.description = description;
+        this.status = status;
     }
 
-    public Long getId() { return id; }          // getters, so React can receive this data
+    public Long getId() { return id; }
     public Long getWalletId() { return walletId; }
+    public Long getAssetId() { return assetId; }
     public String getType() { return type; }
-    public long getAmount() { return amount; }
-    public long getBalanceAfter() { return balanceAfter; }
+    public BigDecimal getAmount() { return amount; }
+    public BigDecimal getUnits() { return units; }
     public String getReference() { return reference; }
-    public String getDescription() { return description; }
+    public String getStatus() { return status; }
     public LocalDateTime getCreatedAt() { return createdAt; }
 }
