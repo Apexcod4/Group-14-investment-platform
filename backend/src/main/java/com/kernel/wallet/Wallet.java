@@ -1,30 +1,36 @@
-package com.kernel.wallet;                       // which folder this file lives in
+package com.kernel.wallet;
 
-import jakarta.persistence.*;                    // tools that connect Java to the database
+import jakarta.persistence.*;
+import java.math.BigDecimal;
 
-@Entity                                          // "this class is a database table"
-@Table(name = "wallets")                         // the table is called "wallets"
+@Entity
+@Table(name = "wallets")
 public class Wallet {
 
-    @Id                                          // this field is the unique ID of each row
-    @GeneratedValue(strategy = GenerationType.IDENTITY) // database numbers them 1, 2, 3 automatically
-    private Long id;                             // the wallet's ID number
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
 
-    private Long userId;                         // which user owns this wallet
+    @Column(name = "user_id")
+    private Long userId;
 
-    private long balance = 0;                    // money in KOBO (₦1 = 100 kobo). Starts at 0
+    @Column(precision = 19, scale = 4)
+    private BigDecimal balance = BigDecimal.ZERO;
 
-    public Wallet() {}                           // empty constructor: the database tool needs this
+    private String currency = "NGN";
 
-    public Wallet(Long userId) {                 // constructor: lets us write new Wallet(5)
-        this.userId = userId;                    // save the user's ID inside this wallet
+    public Wallet() {}
+
+    public Wallet(Long userId) {
+        this.userId = userId;
     }
 
-    public Long getId() { return id; }           // getters: let other code READ the fields
+    public Long getId() { return id; }
     public Long getUserId() { return userId; }
-    public long getBalance() { return balance; }
+    public BigDecimal getBalance() { return balance; }
+    public String getCurrency() { return currency; }
 
-    public void setBalance(long balance) {       // setter: lets other code CHANGE the balance
+    public void setBalance(BigDecimal balance) {
         this.balance = balance;
     }
 }
