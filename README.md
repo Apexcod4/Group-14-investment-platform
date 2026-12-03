@@ -95,6 +95,7 @@ We follow **Scrum** with two-week sprints over 12 weeks. See [scrum.md](scrum.md
 ├── docker-compose.yml    Local PostgreSQL
 ├── .github/workflows/    CI (mvn verify on every push and pull request)
 └── frontend/             React / Next.js app (assets list, auto-invest plans)
+├── prototypes/           early console prototype of the engine and holdings maths (reference only)
 ```
 
 ---

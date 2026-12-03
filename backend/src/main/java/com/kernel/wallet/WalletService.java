@@ -20,6 +20,7 @@ public class WalletService {
         this.transactionRepository = transactionRepository;
     }
 
+    @Transactional
     public Wallet createWallet(Long userId) {
         return walletRepository.findByUserId(userId)
                 .orElseGet(() -> walletRepository.save(new Wallet(userId)));
@@ -31,17 +32,45 @@ public class WalletService {
                         HttpStatus.NOT_FOUND, "Wallet not found"));
     }
 
+    /** Naira has two decimal places (kobo). Anything finer would be silently rounded in the database. */
+    private static void requireValidAmount(BigDecimal amount) {
+        if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Amount must be greater than zero");
+        }
+        if (amount.stripTrailingZeros().scale() > 2) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Amount can have at most 2 decimal places");
+        }
+    }
+
+    /**
+     * A repeated reference means "this request was already processed", so return the original
+     * transaction. A reference that was used for a different kind of transaction is a mistake
+     * by the caller, so refuse it rather than pretend the new request happened.
+     */
+    private Optional<WalletTransaction> findDuplicate(String reference, String type, BigDecimal amount) {
+        if (reference == null || reference.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A reference is required");
+        }
+        Optional<WalletTransaction> existing = transactionRepository.findByReference(reference);
+        existing.ifPresent(tx -> {
+            if (!tx.getType().equals(type) || tx.getAmount().compareTo(amount) != 0) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "Reference " + reference + " was already used for a different transaction");
+            }
+        });
+        return existing;
+    }
+
     // ADD money
     @Transactional
     public WalletTransaction credit(Long userId, BigDecimal amount, String reference) {
 
-        if (amount.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "Amount must be greater than zero");
-        }
+        requireValidAmount(amount);
 
         Optional<WalletTransaction> existing =
-                transactionRepository.findByReference(reference);
+                findDuplicate(reference, WalletTransaction.TYPE_CREDIT, amount);
         if (existing.isPresent()) {
             return existing.get();               // same reference twice = do nothing
         }
@@ -54,20 +83,17 @@ public class WalletService {
         walletRepository.save(wallet);
 
         return transactionRepository.save(new WalletTransaction(
-                wallet.getId(), "CREDIT", amount, reference, "COMPLETED"));
+                wallet.getId(), WalletTransaction.TYPE_CREDIT, amount, reference, "COMPLETED"));
     }
 
     // TAKE money out
     @Transactional
     public WalletTransaction debit(Long userId, BigDecimal amount, String reference) {
 
-        if (amount.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "Amount must be greater than zero");
-        }
+        requireValidAmount(amount);
 
         Optional<WalletTransaction> existing =
-                transactionRepository.findByReference(reference);
+                findDuplicate(reference, WalletTransaction.TYPE_DEBIT, amount);
         if (existing.isPresent()) {
             return existing.get();
         }
@@ -85,7 +111,7 @@ public class WalletService {
         walletRepository.save(wallet);
 
         return transactionRepository.save(new WalletTransaction(
-                wallet.getId(), "DEBIT", amount, reference, "COMPLETED"));
+                wallet.getId(), WalletTransaction.TYPE_DEBIT, amount, reference, "COMPLETED"));
     }
 
     public boolean canAfford(Long userId, BigDecimal amount) {

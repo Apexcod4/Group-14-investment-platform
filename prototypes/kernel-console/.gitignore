@@ -1,0 +1,4 @@
+.env
+*.class
+investments.csv
+portfolio.csv

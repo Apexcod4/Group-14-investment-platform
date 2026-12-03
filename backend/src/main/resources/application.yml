@@ -25,3 +25,9 @@ kernel:
   automation:
     enabled: false        # turn on once a real PlanExecutor exists
     cron: "0 0 * * * *"   # every hour on the hour
+  ai:
+    key: ${KERNEL_AI_KEY:}               # Gemini API key. Leave empty to use the built-in explanations.
+    model: ${GEMINI_MODEL:gemini-2.5-flash}
+  recommendation:
+    min-amount: 1000                     # lowest naira amount per asset (assets have no minimum column yet)
+    max-per-band: 3                      # most assets used from one risk band

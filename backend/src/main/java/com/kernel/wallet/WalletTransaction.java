@@ -3,10 +3,14 @@ package com.kernel.wallet;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 
 @Entity
 @Table(name = "transactions")                    // Member E's table, not a new one
 public class WalletTransaction {
+
+    public static final String TYPE_CREDIT = "CREDIT";
+    public static final String TYPE_DEBIT = "DEBIT";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -14,7 +18,7 @@ public class WalletTransaction {
 
     private Long walletId;                       // maps to wallet_id
     private Long assetId;                        // maps to asset_id (empty for wallet funding)
-    private String type;                         // "CREDIT" or "DEBIT"
+    private String type;                         // TYPE_CREDIT or TYPE_DEBIT
 
     @Column(precision = 19, scale = 4)
     private BigDecimal amount;                   // naira
@@ -26,7 +30,7 @@ public class WalletTransaction {
     private String reference;
 
     private String status;                       // e.g. "COMPLETED"
-    private LocalDateTime createdAt = LocalDateTime.now();
+    private LocalDateTime createdAt = LocalDateTime.now(ZoneOffset.UTC);   // UTC, like the rest of Kernel
 
     public WalletTransaction() {}
 
