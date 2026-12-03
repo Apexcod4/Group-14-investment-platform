@@ -1,0 +1,4 @@
+# End-of-day closing prices: symbol,date,close  (dates are yyyy-MM-dd, prices in the asset's own currency).
+# This file is empty until you run backend/tools/FetchPrices.java, which fills it from Alpha Vantage
+# (US stocks and ETFs) and iTick (NGX stocks). See backend/README.md. Until then the app shows sample prices.
+symbol,date,close

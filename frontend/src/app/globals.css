@@ -121,3 +121,5 @@ button.danger:hover { background: #f6e6e3; }
 @media (prefers-reduced-motion: no-preference) {
   button { transition: background 0.15s; }
 }
+
+.asof { display: block; font-size: 0.8rem; color: var(--muted); }

@@ -40,7 +40,8 @@ Tests run on an in-memory H2 database (profile `test`), so no PostgreSQL is need
 
 | Method and path | What it does |
 |---|---|
-| `GET /api/assets` | the asset catalog |
+| `GET /api/assets` | the asset catalog. `priceAsOf` is the date of the current price, or null for a sample value |
+| `GET /api/assets/{symbol}/history?limit=30` | the latest closing prices for one asset, oldest first, for charts |
 | `POST /api/recommendations` with `{"amount": 50000}` | up to three portfolio options with a "Why this?" reason each |
 | `POST /api/wallet/create?userId=1` | create a wallet |
 | `POST /api/wallet/fund?userId=1&amount=5000` | add money (minimum 100). Send the same `reference` to retry safely |
@@ -63,11 +64,38 @@ Never put a real key in a file that is committed.
 ## Database changes
 
 Never edit an applied migration. Add a new file in `src/main/resources/db/migration`
-named `V2__what_changed.sql`, `V3__...` and so on. Hibernate only validates the schema,
+named `V3__what_changed.sql`, `V4__...` and so on (`V2` is the price history table). Hibernate only validates the schema,
 Flyway owns it.
 
 ## Market data
 
-`src/main/resources/data/sample-prices.csv` holds illustrative sample prices.
-They are placeholders, not real market data. To add a real source, implement
-`MarketDataProvider` and mark the new class `@Primary`.
+`src/main/resources/data/sample-prices.csv` holds the asset catalog with illustrative sample prices.
+They are placeholders, not real market data.
+
+### Real end-of-day prices
+
+`src/main/resources/data/price-history.csv` (`symbol,date,close`) holds real daily closes.
+On start-up the app loads it into the `price_history` table and moves each asset's current price to
+its latest close, and the front end then labels prices "End-of-day prices as of <date>".
+It is safe to restart: rows already stored are skipped, and an older file can never roll a price back.
+The file is empty until you fill it:
+
+```bash
+# from this folder, Java 21, no build step
+# Windows CMD:  set ALPHAVANTAGE_KEY=your_key      PowerShell:  $env:ALPHAVANTAGE_KEY="your_key"
+export ALPHAVANTAGE_KEY=...   # free key: alphavantage.co/support/#api-key   (US stocks and ETFs)
+export ITICK_TOKEN=...        # itick.org                                    (NGX stocks)
+java tools/FetchPrices.java --days 60
+```
+
+- Keys are read from the environment only. Never put them in a file you commit.
+- Alpha Vantage's free key allows 5 calls a minute and 25 a day (more for verified educational projects),
+  so the tool pauses 13 seconds between calls. Run `--only US` or `--only NG` to fetch one market at a time.
+- The iTick call was written from a third-party article and has not been run against the real service.
+  If a symbol is missing it is listed at the end. The NGX also sells end-of-day history (with a student
+  discount); to use that instead, save the rows in the same `symbol,date,close` format.
+- Fixed-income products (NGTBILL, FGNBOND, MMFUND) have no daily closes and keep sample prices.
+- To load a different file without rebuilding, set `KERNEL_PRICES_FILE` to its path.
+- Check each provider's terms before committing fetched prices to a public repository.
+
+To add a live source later, implement `MarketDataProvider` and mark the new class `@Primary`.

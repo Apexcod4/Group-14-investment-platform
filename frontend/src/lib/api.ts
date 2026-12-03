@@ -10,6 +10,8 @@ export interface Asset {
   exchange: string;
   currency: string;
   lastPrice: number;
+  /** Date (yyyy-MM-dd) of lastPrice when it is a real end-of-day close; null for sample values. */
+  priceAsOf: string | null;
   dividendYield: number;
   riskRating: number;
 }

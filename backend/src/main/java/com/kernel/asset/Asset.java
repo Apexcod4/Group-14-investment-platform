@@ -7,6 +7,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 
 /** A tradable asset: stock, ETF or fixed-income product. */
 @Entity
@@ -34,6 +35,10 @@ public class Asset {
 
     @Column(name = "last_price", nullable = false)
     private BigDecimal lastPrice;
+
+    /** Date of lastPrice when it is a real end-of-day close. Null while it is still a sample value. */
+    @Column(name = "price_as_of")
+    private LocalDate priceAsOf;
 
     @Column(name = "dividend_yield", nullable = false)
     private BigDecimal dividendYield;
@@ -66,6 +71,13 @@ public class Asset {
     public BigDecimal getLastPrice() { return lastPrice; }
     public BigDecimal getDividendYield() { return dividendYield; }
     public int getRiskRating() { return riskRating; }
+    public LocalDate getPriceAsOf() { return priceAsOf; }
 
     public void updatePrice(BigDecimal newPrice) { this.lastPrice = newPrice; }
+
+    /** Sets a real end-of-day close and the date it belongs to. */
+    public void updatePrice(BigDecimal newPrice, LocalDate asOf) {
+        this.lastPrice = newPrice;
+        this.priceAsOf = asOf;
+    }
 }

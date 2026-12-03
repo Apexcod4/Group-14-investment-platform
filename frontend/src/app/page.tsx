@@ -1,5 +1,5 @@
 import type { Asset } from "@/lib/api";
-import { naira } from "@/lib/format";
+import { day, naira } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
@@ -31,13 +31,24 @@ function Risk({ level }: { level: number }) {
   );
 }
 
+/** The newest price date across all assets, or null while every price is still a sample value. */
+function latestPriceDate(assets: Asset[]): string | null {
+  const dates = assets.map((a) => a.priceAsOf).filter((d): d is string => d !== null);
+  return dates.length === 0 ? null : dates.reduce((a, b) => (a > b ? a : b));
+}
+
 export default async function AssetsPage() {
   const assets = await loadAssets();
+  const asOf = assets ? latestPriceDate(assets) : null;
 
   return (
     <>
       <h1>What Kernel can invest in</h1>
-      <p className="lede">Sample assets for the prototype. Prices are placeholders, not live market data.</p>
+      <p className="lede">
+        {asOf
+          ? `End-of-day prices as of ${day(asOf)}. Prices are not live. Products with no date, such as fixed income, show sample values.`
+          : "Sample assets for the prototype. Prices are placeholders, not market data."}
+      </p>
 
       {!assets && (
         <p className="notice" role="alert">
@@ -69,7 +80,12 @@ export default async function AssetsPage() {
                         <td>
                           <strong>{a.symbol}</strong> <span className="muted">{a.name}</span>
                         </td>
-                        <td className="num">{a.currency === "NGN" ? naira(a.lastPrice) : `${a.currency} ${a.lastPrice.toFixed(2)}`}</td>
+                        <td className="num">
+                          {a.currency === "NGN" ? naira(a.lastPrice) : `${a.currency} ${a.lastPrice.toFixed(2)}`}
+                          {asOf && (
+                            <span className="asof">{a.priceAsOf ? `close, ${day(a.priceAsOf)}` : "sample value"}</span>
+                          )}
+                        </td>
                         <td className="num">{(a.dividendYield * 100).toFixed(1)}%</td>
                         <td>
                           <Risk level={a.riskRating} />
