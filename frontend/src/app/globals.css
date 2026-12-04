@@ -123,3 +123,7 @@ button.danger:hover { background: #f6e6e3; }
 }
 
 .asof { display: block; font-size: 0.8rem; color: var(--muted); }
+
+.narrow { max-width: 22rem; margin-top: 1.5rem; }
+nav button.ghost { padding: 0.2rem 0.6rem; }
+nav { align-items: center; }

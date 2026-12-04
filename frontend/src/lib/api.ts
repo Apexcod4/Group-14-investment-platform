@@ -33,11 +33,36 @@ export interface NewPlan {
   firstRun: string;
 }
 
+export interface Account {
+  id: number;
+  name: string;
+  email: string;
+  role: "INVESTOR" | "ADMIN";
+  currency: string;
+  riskProfile: string | null;
+  riskScore: number | null;
+}
+
+/** Thrown for a 401, so pages can ask the member to sign in instead of showing a raw error. */
+export class SignInRequired extends Error {}
+
+let csrf: { token: string; headerName: string } | null = null;
+
+async function csrfHeader(): Promise<Record<string, string>> {
+  if (!csrf) {
+    const res = await fetch("/api/auth/csrf");
+    csrf = await res.json();
+  }
+  return { [csrf!.headerName]: csrf!.token };
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const write = init?.method !== undefined && init.method !== "GET";
   const res = await fetch(path, {
     ...init,
-    headers: { "Content-Type": "application/json", ...init?.headers },
+    headers: { "Content-Type": "application/json", ...(write ? await csrfHeader() : {}), ...init?.headers },
   });
+  if (res.status === 401 && !path.startsWith("/api/auth/")) throw new SignInRequired("Please sign in to continue.");
   if (!res.ok) {
     let message = `Request failed (${res.status})`;
     try {
@@ -48,8 +73,28 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     }
     throw new Error(message);
   }
+  if (res.status === 204) return undefined as T;
   return res.json() as Promise<T>;
 }
+
+export const getMe = () => request<Account>("/api/me");
+
+export const register = (name: string, email: string, password: string) =>
+  request<Account>("/api/auth/register", { method: "POST", body: JSON.stringify({ name, email, password }) });
+
+export const login = (email: string, password: string) =>
+  request<Account>("/api/auth/login", { method: "POST", body: JSON.stringify({ email, password }) });
+
+
+export async function logout() {
+  await request<void>("/api/auth/logout", { method: "POST" });
+  csrf = null; // the session id changed, so fetch a fresh token next time
+}
+
+/** Clears the cached CSRF token after sign-in or register, since the server issues a new one per session. */
+export const resetCsrf = () => {
+  csrf = null;
+};
 
 export const createPlan = (p: NewPlan) =>
   request<Plan>("/api/plans", { method: "POST", body: JSON.stringify(p) });

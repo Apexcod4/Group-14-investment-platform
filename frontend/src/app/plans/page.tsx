@@ -1,11 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { useSession } from "@/components/Session";
 import { changePlan, createPlan, getPlan, type Frequency, type Plan, type PlanStatus } from "@/lib/api";
 import { naira, when } from "@/lib/format";
 import { validatePlan } from "@/lib/plan-rules";
 
-const STORAGE_KEY = "kernel.planIds";
+const STORAGE_PREFIX = "kernel.planIds.";
 
 const STATUS_LABEL: Record<PlanStatus, string> = {
   ACTIVE: "Active",
@@ -17,23 +19,38 @@ const STATUS_LABEL: Record<PlanStatus, string> = {
 
 const FREQ_LABEL: Record<Frequency, string> = { WEEKLY: "every week", MONTHLY: "every month" };
 
-function readIds(): number[] {
+function readIds(key: string): number[] {
   try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "[]");
+    return JSON.parse(localStorage.getItem(key) ?? "[]");
   } catch {
     return [];
   }
 }
 
-function saveIds(ids: number[]) {
+function saveIds(key: string, ids: number[]) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(ids));
+    localStorage.setItem(key, JSON.stringify(ids));
   } catch {
     /* storage unavailable; the list just won't survive a refresh */
   }
 }
 
 export default function PlansPage() {
+  const { account } = useSession();
+  if (account === undefined) return <p className="muted">Loading…</p>;
+  if (account === null) {
+    return (
+      <>
+        <h1>Auto-invest plans</h1>
+        <p className="lede">Sign in to create and manage your plans.</p>
+        <Link href="/sign-in">Sign in or create an account</Link>
+      </>
+    );
+  }
+  return <Plans key={account.id} storageKey={STORAGE_PREFIX + account.id} />;
+}
+
+function Plans({ storageKey }: { storageKey: string }) {
   const [plans, setPlans] = useState<Plan[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -45,11 +62,11 @@ export default function PlansPage() {
   const [firstRun, setFirstRun] = useState("");
 
   const refresh = useCallback(async () => {
-    const ids = readIds();
+    const ids = readIds(storageKey);
     const results = await Promise.allSettled(ids.map(getPlan));
     setPlans(results.flatMap((r) => (r.status === "fulfilled" ? [r.value] : [])));
     setLoading(false);
-  }, []);
+  }, [storageKey]);
 
   useEffect(() => {
     refresh();
@@ -70,7 +87,7 @@ export default function PlansPage() {
         frequency,
         firstRun,
       });
-      saveIds([...readIds(), plan.id]);
+      saveIds(storageKey, [...readIds(storageKey), plan.id]);
       setAmount("");
       await refresh();
     } catch (err) {
@@ -120,7 +137,7 @@ export default function PlansPage() {
           <label>
             Portfolio number
             <input type="number" min="1" required value={portfolioId} onChange={(e) => setPortfolioId(e.target.value)} />
-            <span className="hint">Until sign-in exists, enter the portfolio this plan belongs to.</span>
+            <span className="hint">Must be one of your own portfolios.</span>
           </label>
 
           <button type="submit" disabled={busy}>
