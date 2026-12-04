@@ -31,7 +31,7 @@ Tests run on an in-memory H2 database (profile `test`), so no PostgreSQL is need
 | `com.kernel.marketdata` | Part 3 | `MarketDataProvider` and providers |
 | `com.kernel.recommendation` | Part 3 | `AllocationStrategy` engine, options, `POST /api/recommendations` |
 | `com.kernel.ai` | Part 3 | `GeminiClient`: the "Why this?" text (optional, needs `KERNEL_AI_KEY`) |
-| `com.kernel.auth` | Part 1 | users, login, JWT (to add) |
+| `com.kernel.account` | Part 1 | sign-up, sign-in (session cookie plus CSRF token), profile, goals, risk quiz, learning hub, admin |
 | `com.kernel.wallet` | Part 2 | wallet, funding, transactions (`/api/wallet/...`) |
 | `com.kernel.portfolio` | Part 4 | holding maths and performance report (`/api/analytics/performance`); holdings storage still to add |
 | `com.kernel.automation` | Part 5 | invest plans and the scheduler |
@@ -42,7 +42,10 @@ Tests run on an in-memory H2 database (profile `test`), so no PostgreSQL is need
 |---|---|
 | `GET /api/assets` | the asset catalog. `priceAsOf` is the date of the current price, or null for a sample value |
 | `GET /api/assets/{symbol}/history?limit=30` | the latest closing prices for one asset, oldest first, for charts |
-| `POST /api/recommendations` with `{"amount": 50000}` | up to three portfolio options with a "Why this?" reason each |
+| `POST /api/recommendations` with `{"amount": 50000, "riskLimit": 6}` | up to three portfolio options with a "Why this?" reason each. `riskLimit` (1 to 10) is optional and leaves out riskier assets |
+| `GET /api/auth/csrf`, `POST /api/auth/register\|login\|logout` | sign-up and sign-in. Send the CSRF token in the named header on every write to an account route |
+| `GET /api/me`, `PUT /api/me/profile`, `PUT /api/me/goals`, `POST /api/me/risk` | the signed-in member's profile, goals and risk quiz (`GET /api/risk/questions`) |
+| `GET /api/lessons`, `/api/admin/users`, `/api/admin/lessons` | learning hub, and administrator tools (ADMIN only) |
 | `POST /api/wallet/create?userId=1` | create a wallet |
 | `POST /api/wallet/fund?userId=1&amount=5000` | add money (minimum 100). Send the same `reference` to retry safely |
 | `GET /api/wallet?userId=1`, `GET /api/wallet/transactions?userId=1` | balance and history |
@@ -61,10 +64,20 @@ $env:KERNEL_AI_KEY="your-key-here"     (PowerShell)
 
 Never put a real key in a file that is committed.
 
+## Accounts and sign-in
+
+Only the account routes (`/api/auth`, `/api/me`, `/api/risk`, `/api/lessons`, `/api/admin`) need a session.
+Every other route (assets, recommendations, wallet, plans, analytics) is as open as before, because those
+modules still take a `userId` or an amount instead of the signed-in user. Moving them over is the main thing left.
+
+To create the first administrator, set `ADMIN_EMAIL` and `ADMIN_PASSWORD` (12 characters or more) before the first start.
+There is no default password. Set `COOKIE_SECURE=true` once the site is served over https.
+Members who register are always investors.
+
 ## Database changes
 
 Never edit an applied migration. Add a new file in `src/main/resources/db/migration`
-named `V3__what_changed.sql`, `V4__...` and so on (`V2` is the price history table). Hibernate only validates the schema,
+named `V4__what_changed.sql`, `V5__...` and so on (`V2` is the price history table, `V3` the account fields). Hibernate only validates the schema,
 Flyway owns it.
 
 ## Market data

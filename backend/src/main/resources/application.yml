@@ -14,6 +14,13 @@ spring:
 
 server:
   port: ${PORT:8080}
+  servlet:
+    session:
+      timeout: 30m
+      cookie:
+        http-only: true
+        same-site: lax
+        secure: ${COOKIE_SECURE:false}   # set true when the site is served over https
 
 management:
   endpoints:
@@ -22,6 +29,9 @@ management:
         include: health,info
 
 kernel:
+  admin:
+    email: ${ADMIN_EMAIL:}               # set both to create the first administrator on start-up
+    password: ${ADMIN_PASSWORD:}         # 12 to 72 characters. There is no default.
   automation:
     enabled: false        # turn on once a real PlanExecutor exists
     cron: "0 0 * * * *"   # every hour on the hour

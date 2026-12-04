@@ -95,4 +95,22 @@ class RecommendationServiceTest {
         assertThatThrownBy(() -> service.recommend(BigDecimal.ZERO)).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> service.recommend(null)).isInstanceOf(IllegalArgumentException.class);
     }
+
+    @Test
+    void riskLimitLeavesOutRiskierAssets() {
+        when(reasons.isConfigured()).thenReturn(false);
+
+        List<RecommendationOption> options = service.recommend(new BigDecimal("50000"), 4);
+
+        assertThat(options).isNotEmpty();
+        assertThat(options).allSatisfy(o -> assertThat(o.items())
+                .allSatisfy(i -> assertThat(i.candidate().risk()).isLessThanOrEqualTo(4)));
+    }
+
+    @Test
+    void riskLimitOutsideOneToTenOrTooLowForAnyAssetIsRejected() {
+        assertThatThrownBy(() -> service.recommend(new BigDecimal("50000"), 0)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> service.recommend(new BigDecimal("50000"), 11)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> service.recommend(new BigDecimal("50000"), 1)).isInstanceOf(IllegalArgumentException.class); // lowest asset is 2
+    }
 }

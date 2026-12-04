@@ -21,7 +21,7 @@ public class RecommendationController {
 
     static final String NOTICE = "Reasons are explanations, not financial advice.";
 
-    public record Request(@NotNull @Positive BigDecimal amount) {}
+    public record Request(@NotNull @Positive BigDecimal amount, Integer riskLimit) {}
 
     public record ItemResponse(String symbol, String name, BigDecimal amount, BigDecimal units, int risk) {}
 
@@ -39,7 +39,7 @@ public class RecommendationController {
     // TODO (after login exists): read the wallet balance for the signed-in user instead of taking an amount.
     @PostMapping
     public Response recommend(@Valid @RequestBody Request request) {
-        List<OptionResponse> options = service.recommend(request.amount()).stream()
+        List<OptionResponse> options = service.recommend(request.amount(), request.riskLimit()).stream()
                 .map(o -> new OptionResponse(o.name(), o.total(), o.riskScore(),
                         Formatting.riskLevel(o.riskScore()), o.reason(),
                         o.items().stream()

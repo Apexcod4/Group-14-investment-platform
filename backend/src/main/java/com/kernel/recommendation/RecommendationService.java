@@ -33,13 +33,25 @@ public class RecommendationService {
     }
 
     public List<RecommendationOption> recommend(BigDecimal cash) {
+        return recommend(cash, null);
+    }
+
+    /** @param riskLimit highest asset risk to consider, 1 to 10 (for example from the member's risk quiz); null means no limit */
+    public List<RecommendationOption> recommend(BigDecimal cash, Integer riskLimit) {
         if (cash == null || cash.signum() <= 0) {
             throw new IllegalArgumentException("Amount must be more than zero.");
+        }
+        if (riskLimit != null && (riskLimit < 1 || riskLimit > 10)) {
+            throw new IllegalArgumentException("Risk limit must be between 1 and 10.");
         }
         List<Candidate> candidates = assets.findAll().stream()
                 .filter(a -> a.getLastPrice().signum() > 0)
                 .map(this::toCandidate)
+                .filter(c -> riskLimit == null || c.risk() <= riskLimit)
                 .toList();
+        if (candidates.isEmpty()) {
+            throw new IllegalArgumentException("No assets fit that risk limit.");
+        }
 
         List<RecommendationOption> options = strategy.recommend(candidates, cash);
 
