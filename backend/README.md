@@ -15,7 +15,7 @@ mvn spring-boot:run
 No Docker? Run with a built-in in-memory database instead (data is lost when you stop it):
 
 ```bash
-mvn spring-boot:run -Dspring-boot.run.profiles=local
+mvn spring-boot:run -Dspring-boot.run.profiles=h2
 ```
 
 Check it: <http://localhost:8080/api/health> and <http://localhost:8080/api/assets>.

@@ -1,0 +1,8 @@
+# Run without Docker or PostgreSQL:  mvn spring-boot:run -Dspring-boot.run.profiles=h2
+# Uses an in-memory H2 database. Everything is lost when the app stops. Not for production.
+spring:
+  datasource:
+    url: jdbc:h2:mem:kernel;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
