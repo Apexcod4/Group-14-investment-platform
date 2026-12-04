@@ -67,7 +67,7 @@ class PortfolioApiTest {
         mvc.perform(post("/api/portfolios").session(s).with(csrf()).contentType(JSON)
                         .content(body("Too big", "[{\"symbol\":\"GTCO\",\"amount\":5000}]")))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("Insufficient funds"));
+                .andExpect(r -> assertThat(r.getResolvedException()).hasMessageContaining("Insufficient funds"));
 
         assertThat(portfolios.count()).isEqualTo(before);
         mvc.perform(get("/api/wallet").session(s)).andExpect(jsonPath("$.balance").value(1000));

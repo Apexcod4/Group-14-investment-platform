@@ -36,8 +36,9 @@ class InvestPlanRepositoryTest {
 
     @AfterEach
     void cleanUp() {
-        jdbc.update("delete from invest_plans");
-        jdbc.update("delete from portfolios");
+        // only this test's own rows: other tests commit their own portfolios and holdings
+        jdbc.update("delete from invest_plans where portfolio_id = ?", portfolioId);
+        jdbc.update("delete from portfolios where id = ?", portfolioId);
         jdbc.update("delete from users where email = 'plan-test@example.com'");
     }
 
