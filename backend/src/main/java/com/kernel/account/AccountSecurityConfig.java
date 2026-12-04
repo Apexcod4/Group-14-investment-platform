@@ -19,10 +19,9 @@ import static org.springframework.security.web.util.matcher.AntPathRequestMatche
 /**
  * Sign-in rules for the account endpoints.
  *
- * <p>Only the account routes ({@code /api/auth}, {@code /api/me}, {@code /api/risk}, {@code /api/lessons},
- * {@code /api/admin}) require a session, and writes to them need a CSRF token. Every other route,
- * such as plans, wallet and recommendations, is exactly as open as it was before accounts existed:
- * those modules do not use the signed-in user yet (see the "what is left" list in backend/README.md).
+ * <p>The account routes ({@code /api/auth}, {@code /api/me}, {@code /api/risk}, {@code /api/lessons},
+ * {@code /api/admin}) plus the wallet and plans require a session, and writes to them need a CSRF token.
+ * Assets, recommendations and analytics stay open: they hold no member data.
  */
 @Configuration
 public class AccountSecurityConfig {
@@ -33,7 +32,9 @@ public class AccountSecurityConfig {
             antMatcher("/api/me"),
             antMatcher("/api/risk/**"),
             antMatcher("/api/lessons"),
-            antMatcher("/api/admin/**"));
+            antMatcher("/api/admin/**"),
+            antMatcher("/api/wallet/**"),
+            antMatcher("/api/plans/**"));
 
     @Bean
     PasswordEncoder passwordEncoder() {

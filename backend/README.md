@@ -46,9 +46,9 @@ Tests run on an in-memory H2 database (profile `test`), so no PostgreSQL is need
 | `GET /api/auth/csrf`, `POST /api/auth/register\|login\|logout` | sign-up and sign-in. Send the CSRF token in the named header on every write to an account route |
 | `GET /api/me`, `PUT /api/me/profile`, `PUT /api/me/goals`, `POST /api/me/risk` | the signed-in member's profile, goals and risk quiz (`GET /api/risk/questions`) |
 | `GET /api/lessons`, `/api/admin/users`, `/api/admin/lessons` | learning hub, and administrator tools (ADMIN only) |
-| `POST /api/wallet/create?userId=1` | create a wallet |
-| `POST /api/wallet/fund?userId=1&amount=5000` | add money (minimum 100). Send the same `reference` to retry safely |
-| `GET /api/wallet?userId=1`, `GET /api/wallet/transactions?userId=1` | balance and history |
+| `POST /api/wallet/create` | create a wallet |
+| `POST /api/wallet/fund?amount=5000` | add money (minimum 100). Send the same `reference` to retry safely |
+| `GET /api/wallet`, `GET /api/wallet/transactions` | balance and history |
 | `POST /api/plans`, `GET /api/plans/{id}`, `POST /api/plans/{id}/pause\|resume\|cancel` | auto-invest plans |
 | `POST /api/analytics/performance` | gain, return, Sharpe ratio and concentration for given figures |
 
@@ -66,9 +66,10 @@ Never put a real key in a file that is committed.
 
 ## Accounts and sign-in
 
-Only the account routes (`/api/auth`, `/api/me`, `/api/risk`, `/api/lessons`, `/api/admin`) need a session.
-Every other route (assets, recommendations, wallet, plans, analytics) is as open as before, because those
-modules still take a `userId` or an amount instead of the signed-in user. Moving them over is the main thing left.
+The account routes, the wallet (`/api/wallet`) and plans (`/api/plans`) need a session, and writes need the CSRF token.
+The wallet is always the signed-in member's own (no `userId` parameter). Plans can only be created for, and read or
+changed on, the member's own portfolios; anyone else gets 404. Assets, recommendations and analytics stay open.
+Still to move over: recommendations could read the wallet balance and the member's quiz result.
 
 To create the first administrator, set `ADMIN_EMAIL` and `ADMIN_PASSWORD` (12 characters or more) before the first start.
 There is no default password. Set `COOKIE_SECURE=true` once the site is served over https.
