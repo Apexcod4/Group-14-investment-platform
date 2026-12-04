@@ -14,6 +14,8 @@ spring:
 
 server:
   port: ${PORT:8080}
+  error:
+    include-message: always   # our own messages, such as "Insufficient funds", reach the screens
   servlet:
     session:
       timeout: 30m

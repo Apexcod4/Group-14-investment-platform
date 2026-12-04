@@ -39,7 +39,7 @@ Tests run on an in-memory H2 database (profile `test`), so no PostgreSQL is need
 | `com.kernel.ai` | Part 3 | `GeminiClient`: the "Why this?" text (optional, needs `KERNEL_AI_KEY`) |
 | `com.kernel.account` | Part 1 | sign-up, sign-in (session cookie plus CSRF token), profile, goals, risk quiz, learning hub, admin |
 | `com.kernel.wallet` | Part 2 | wallet, funding, transactions (`/api/wallet/...`) |
-| `com.kernel.portfolio` | Part 4 | holding maths and performance report (`/api/analytics/performance`); holdings storage still to add |
+| `com.kernel.portfolio` | Part 4 | portfolios and holdings (`/api/portfolios`), holding maths and performance report (`/api/analytics/performance`) |
 | `com.kernel.automation` | Part 5 | invest plans and the scheduler |
 
 ## Main endpoints
@@ -55,6 +55,7 @@ Tests run on an in-memory H2 database (profile `test`), so no PostgreSQL is need
 | `POST /api/wallet/create` | create a wallet |
 | `POST /api/wallet/fund?amount=5000` | add money (minimum 100). Send the same `reference` to retry safely |
 | `GET /api/wallet`, `GET /api/wallet/transactions` | balance and history |
+| `POST /api/portfolios` with `{"name":"Starter","items":[{"symbol":"GTCO","amount":3000}]}`, `GET /api/portfolios`, `GET /api/portfolios/{id}` | buy a portfolio from the wallet (units are worked out on the server), list and read your own |
 | `POST /api/plans`, `GET /api/plans/{id}`, `POST /api/plans/{id}/pause\|resume\|cancel` | auto-invest plans |
 | `POST /api/analytics/performance` | gain, return, Sharpe ratio and concentration for given figures |
 

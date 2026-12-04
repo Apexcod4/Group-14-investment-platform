@@ -34,7 +34,9 @@ public class AccountSecurityConfig {
             antMatcher("/api/lessons"),
             antMatcher("/api/admin/**"),
             antMatcher("/api/wallet/**"),
-            antMatcher("/api/plans/**"));
+            antMatcher("/api/plans/**"),
+            antMatcher("/api/portfolios/**"),
+            antMatcher("/api/portfolios"));
 
     @Bean
     PasswordEncoder passwordEncoder() {
