@@ -1,0 +1,11 @@
+import {useEffect,useState} from 'react';
+import {api} from './api';
+const paths={grid:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',user:'M20 21v-2a7 7 0 0 0-14 0v2 M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8',shield:'M12 3 3 7v5c0 5 9 9 9 9s9-4 9-9V7z M8 12l3 3 5-5',target:'M21 12a9 9 0 1 1-9-9 M17 3h4v4 M21 3l-9 9 M16 12a4 4 0 1 1-4-4',book:'M12 5C8 2 3 3 3 3v16s5-1 9 2c4-3 9-2 9-2V3s-5-1-9 2v16',logout:'M9 3H3v18h6 M14 8l5 4-5 4 M8 12h11',check:'M5 12l4 4L19 6',clock:'M12 8v4l3 2 M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0',settings:'M4 7h16 M4 17h16 M8 4v6 M16 14v6'};
+export function Icon({name,size=20}){return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[name]||paths.grid}/></svg>;}
+export function Brand(){return <div className="brand"><span className="brand-symbol"><i/><i/><i/></span>Kernel<span className="brand-dot">.</span></div>;}
+export function Message({error,children}){return children?<div role={error?'alert':'status'} className={`notice ${error?'error':'success'}`}>{children}</div>:null;}
+export function Field({label,hint,children}){return <label className="field"><span>{label}</span>{children}{hint&&<small>{hint}</small>}</label>;}
+export function Button({busy,children,...props}){return <button className="button primary" disabled={busy} {...props}>{busy?'Please wait…':children}</button>;}
+export function useResource(path){const[state,setState]=useState({loading:true,data:null,error:''}),[attempt,setAttempt]=useState(0);useEffect(()=>{let active=true;setState({loading:true,data:null,error:''});api(path).then(data=>{if(active)setState({loading:false,data,error:''});}).catch(e=>{if(active)setState({loading:false,data:null,error:e.message});});return()=>{active=false;};},[path,attempt]);return{...state,reload:()=>setAttempt(x=>x+1)};}
+export function ResourceState({resource}){return resource.loading?<p className="muted" role="status">Loading…</p>:resource.error?<><Message error>{resource.error}</Message><button className="button secondary" onClick={resource.reload}>Try again</button></>:null;}
+export function money(v,c){return new Intl.NumberFormat(undefined,{style:'currency',currency:c,maximumFractionDigits:0}).format(Number(v));}
