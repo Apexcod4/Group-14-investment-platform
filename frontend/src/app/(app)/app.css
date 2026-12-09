@@ -761,3 +761,17 @@
   .k-app .k-newbal .k-label { margin: 0; }
   .k-app .k-newbal strong { color: var(--lime); font: 600 12px/16px var(--text); }
 }
+
+/* Let Kernel build it on a phone */
+@media (max-width: 760px) {
+  .k-app .k-build { display: flex; flex-direction: column; align-items: stretch; gap: 1rem; }
+  .k-app .k-build-left { display: contents; }
+  .k-app .k-build .k-budget { order: 1; padding: 1.25rem; }
+  .k-app .k-build .k-suggest { order: 2; padding: 1.25rem; gap: 1rem; }
+  .k-app .k-build .k-confirm { order: 3; display: grid; gap: 0.75rem; padding: 0; border: 0; background: transparent; box-shadow: none; }
+  .k-app .k-build .k-confirm .k-btn.wide { padding: 0.875rem 1rem; border-radius: 14px; font-size: 13px; font-weight: 600; }
+  .k-app .k-build .k-holdlist li { padding: 0.875rem; }
+  .k-app .k-build .k-holdlist li > .k-row { flex-wrap: nowrap; gap: 0.5rem; }
+  .k-app .k-build .k-figures { white-space: nowrap; }
+  .k-app .k-build .k-figures { font-variant-numeric: tabular-nums; }
+}

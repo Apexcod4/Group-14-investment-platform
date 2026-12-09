@@ -346,11 +346,11 @@ function Builder({ riskLimit }: { riskLimit: number }) {
             </p>
           ) : (
             <>
-              <div className="k-row">
+              <div className="k-row k-desk">
                 <span className="k-label">Estimated yearly income</span>
                 <span className="k-yield">{option ? `~${yieldPct.toFixed(1)}% / yr` : "..."}</span>
               </div>
-              <p className="k-sub body">
+              <p className="k-sub body k-desk">
                 {option
                   ? `Splits your ${naira(option.total).replace(".00", "")} across ${option.items.length} simulated assets in one click. Dividends and interest only, so it ignores price moves.`
                   : "Pick a budget to see how Kernel would split it."}
@@ -413,7 +413,9 @@ function Builder({ riskLimit }: { riskLimit: number }) {
                       <div className="k-row left">
                         <i style={{ background: SWATCH[n % SWATCH.length] }} aria-hidden="true" />
                         <span className="k-title">
-                          {i.name} ({i.symbol})
+                          <span className="k-desk">{i.name} (</span>
+                          {i.symbol}
+                          <span className="k-desk">)</span>
                         </span>
                         {a && <span className="k-chip outline">{CLASS_LABEL[a.assetClass]}</span>}
                       </div>
