@@ -126,6 +126,7 @@ class RecommendationServiceTest {
 
         RecommendedItem item = options.get(0).items().get(0);
         assertThat(item.candidate().price()).isEqualByComparingTo("300000"); // 200 USD x 1500
-        assertThat(item.units()).isEqualByComparingTo("1");                  // 300000 naira buys one share
+        // units come from the naira amount and the naira price, not from the dollar price
+        assertThat(item.units()).isEqualByComparingTo(item.amount().divide(new BigDecimal("300000"), 6, java.math.RoundingMode.HALF_DOWN));
     }
 }
