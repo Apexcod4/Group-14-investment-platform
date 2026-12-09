@@ -45,7 +45,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         ? { href: "/learn", label: "Learn" }
         : null;
   const title =
-    pathname === "/wallet/add"
+    pathname === "/profile"
+      ? "Profile & goals"
+      : pathname === "/wallet/add"
       ? "Add money"
       : detail
         ? decodeURIComponent(detail[1]).toUpperCase()
@@ -94,13 +96,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </span>
           </div>
           <div className="k-me">
-            <span className="k-avatar" aria-hidden="true">
-              {initials(account.name)}
-            </span>
-            <span className="k-me-text">
-              <strong>{account.name}</strong>
-              <small>{account.riskProfile ? labelCase(account.riskProfile) : "No risk profile yet"}</small>
-            </span>
+            <Link href="/profile" className="k-me-link" aria-label="Your profile and goals">
+              <span className="k-avatar" aria-hidden="true">
+                {initials(account.name)}
+              </span>
+              <span className="k-me-text">
+                <strong>{account.name}</strong>
+                <small>{account.riskProfile ? labelCase(account.riskProfile) : "No risk profile yet"}</small>
+              </span>
+            </Link>
             <button type="button" className="k-quiet" onClick={signOut}>
               Sign out
             </button>

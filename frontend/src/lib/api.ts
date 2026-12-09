@@ -41,6 +41,12 @@ export interface Account {
   currency: string;
   riskProfile: string | null;
   riskScore: number | null;
+  experience: "BEGINNER" | "INTERMEDIATE" | "EXPERIENCED";
+  /** What the member plans to invest, the goal they are saving towards, and how long they have. */
+  budget: number;
+  targetAmount: number;
+  horizonMonths: number;
+  goal: string;
 }
 
 /** Thrown for a 401, so pages can ask the member to sign in instead of showing a raw error. */
@@ -238,3 +244,15 @@ export const listLessons = () => request<Lesson[]>("/api/lessons");
 export const listCompletedLessons = () => request<number[]>("/api/lessons/completed");
 
 export const completeLesson = (id: number) => request<number[]>(`/api/lessons/${id}/complete`, { method: "POST" });
+
+export interface GoalsUpdate {
+  budget: number;
+  targetAmount: number;
+  horizonMonths: number;
+  goal: string;
+}
+
+export const updateGoals = (g: GoalsUpdate) => request<Account>("/api/me/goals", { method: "PUT", body: JSON.stringify(g) });
+
+export const updateProfile = (name: string, experience: Account["experience"], currency: string) =>
+  request<Account>("/api/me/profile", { method: "PUT", body: JSON.stringify({ name, experience, currency }) });

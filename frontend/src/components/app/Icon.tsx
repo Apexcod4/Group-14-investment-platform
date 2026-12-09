@@ -14,6 +14,7 @@ const PATHS: Record<string, React.ReactNode> = {
   down: <path d="M12 5v13m0 0-5-5m5 5 5-5" />,
   search: <path d="m21 21-4.3-4.3M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Z" />,
   book: <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v15H5.5A1.5 1.5 0 0 0 4 20.5v-15ZM20 5.5A1.5 1.5 0 0 0 18.5 4H13v15h5.5a1.5 1.5 0 0 1 1.5 1.5v-15Z" />,
+  logout: <path d="M10 4H5v16h5M16 8l4 4-4 4M20 12H9" />,
   wallet: <path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H19v14H6.5A2.5 2.5 0 0 1 4 16.5v-9ZM15 12h4" />,
 };
 

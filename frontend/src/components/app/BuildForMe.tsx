@@ -16,10 +16,10 @@ const PROFILE_LABEL: Record<string, string> = { CONSERVATIVE: "Conservative", MO
 
 const message = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback);
 
-export function BuildForMe() {
+export function BuildForMe({ startRetaking = false }: { startRetaking?: boolean }) {
   const { account, setAccount } = useSession();
   const profile = account?.riskProfile ?? null;
-  const [retaking, setRetaking] = useState(false);
+  const [retaking, setRetaking] = useState(startRetaking);
 
   return (
     <>

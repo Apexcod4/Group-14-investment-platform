@@ -470,3 +470,28 @@
 .k-app .k-bands div.on { background: var(--lime); }
 .k-app .k-here dt, .k-app .k-here dd { color: #fff; font-weight: 600; }
 .k-app .k-methods button.on:hover:not(:disabled) { background: #dce8d9; color: var(--ink); }
+
+/* Profile and goals */
+.k-app .k-me-link { display: flex; align-items: center; gap: 0.625rem; text-decoration: none; color: inherit; border-radius: 99px; }
+.k-app .k-me-link:hover .k-me-text strong { text-decoration: underline; }
+.k-app .k-profile { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: start; gap: 1.5rem; max-width: 72rem; }
+.k-app .k-profile h2 { margin: 0; font: 700 18px/24px var(--head); letter-spacing: -0.02em; }
+.k-app .k-identity { display: grid; gap: 1.25rem; padding: 1.5rem; }
+.k-app .k-identity .k-label { margin: 0; }
+.k-app .k-avatar.big { width: 3.5rem; height: 3.5rem; background: var(--lime); color: var(--obsidian); font: 700 18px/24px var(--head); }
+.k-app .k-identity-risk { display: grid; gap: 0.75rem; padding-top: 1rem; border-top: 1px solid rgb(255 255 255 / 0.15); }
+.k-app .k-signout { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 0.75rem 0 0; border: 0; border-top: 1px solid rgb(255 255 255 / 0.15); border-radius: 0; background: transparent; color: rgb(255 255 255 / 0.8); font: 600 13px/18px var(--text); cursor: pointer; }
+.k-app .k-signout:hover { color: #fff; background: transparent; }
+.k-app .k-profile-side { display: grid; gap: 1.5rem; min-width: 0; }
+.k-app .k-goal { display: grid; gap: 1.25rem; padding: 1.5rem; }
+.k-app .k-goalbox { display: grid; gap: 0.625rem; padding: 1rem; border: 1px solid var(--line); border-radius: 14px; background: var(--canvas); }
+.k-app .k-goalbox p { margin: 0; }
+.k-app .k-meter.light.big { height: 0.75rem; }
+.k-app .k-goalform { display: grid; gap: 1rem; margin: 0; }
+.k-app .k-goalform label { display: grid; gap: 0.375rem; font-weight: 400; margin: 0; }
+.k-app .k-goalform .k-two { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.k-app .k-goalform input, .k-app .k-goalform select { width: 100%; padding: 0.75rem 1rem; border: 1px solid var(--line); border-radius: 14px; background: var(--canvas); color: var(--ink); font: 400 14px/20px var(--text); }
+@media (max-width: 1000px) {
+  .k-app .k-profile { grid-template-columns: minmax(0, 1fr); }
+  .k-app .k-goalform .k-two { grid-template-columns: 1fr; }
+}

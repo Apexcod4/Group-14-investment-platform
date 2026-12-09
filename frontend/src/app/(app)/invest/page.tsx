@@ -29,7 +29,7 @@ function Invest() {
           Let Kernel build it
         </button>
       </div>
-      {tab === "order" ? <QuickOrder initialSymbol={params.get("symbol")?.toUpperCase() ?? null} /> : <BuildForMe />}
+      {tab === "order" ? <QuickOrder initialSymbol={params.get("symbol")?.toUpperCase() ?? null} /> : <BuildForMe startRetaking={params.get("retake") === "1"} />}
     </div>
   );
 }
