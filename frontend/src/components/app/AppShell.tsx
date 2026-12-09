@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useSession } from "@/components/Session";
 import { Icon } from "./Icon";
 
@@ -14,6 +14,20 @@ const NAV = [
   { href: "/wallet", label: "Wallet", icon: "wallet" },
   { href: "/plans", label: "Auto-invest", icon: "repeat" },
   { href: "/learn", label: "Learn", icon: "book" },
+] as const;
+
+// The phone dock shows four places directly and tucks the rest behind "More".
+const DOCK = [
+  { href: "/dashboard", label: "Home", icon: "home" },
+  { href: "/markets", label: "Markets", icon: "markets" },
+  { href: "/invest", label: "Invest", icon: "plus" },
+  { href: "/portfolio", label: "Portfolio", icon: "pie" },
+] as const;
+const MORE = [
+  { href: "/wallet", label: "Wallet", icon: "wallet" },
+  { href: "/plans", label: "Auto-invest", icon: "repeat" },
+  { href: "/learn", label: "Learn", icon: "book" },
+  { href: "/profile", label: "Profile & goals", icon: "user" },
 ] as const;
 
 const initials = (name: string) =>
@@ -28,6 +42,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { account, signOut } = useSession();
   const pathname = usePathname();
   const router = useRouter();
+  const [more, setMore] = useState(false);
+
+  useEffect(() => setMore(false), [pathname]);
 
   useEffect(() => {
     if (account === null) router.replace("/sign-in");
@@ -90,7 +107,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </svg>
               </Link>
             )}
-            <h1>{title}</h1>
+            {pathname === "/dashboard" && (
+              <span className="k-welcome">
+                <small>Welcome back</small>
+                <strong>{account.name}</strong>
+              </span>
+            )}
+            <h1 className={pathname === "/dashboard" ? "k-desk" : ""}>{title}</h1>
             <span className="k-badge" role="status">
               Simulated
             </span>
@@ -113,6 +136,42 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <main className="k-content">{children}</main>
         <footer className="k-foot">Simulated trading only. Nothing here is investment advice.</footer>
       </div>
+
+      <nav aria-label="Primary" className="k-dock">
+        {more && (
+          <div className="k-more" role="menu">
+            {MORE.map((n) => (
+              <Link key={n.href} href={n.href} role="menuitem" className={pathname.startsWith(n.href) ? "on" : ""}>
+                <Icon name={n.icon} size={18} />
+                {n.label}
+              </Link>
+            ))}
+            <button type="button" role="menuitem" onClick={signOut}>
+              <Icon name="logout" size={18} />
+              Sign out
+            </button>
+          </div>
+        )}
+        <div className="k-dock-bar">
+          {DOCK.map((n) => {
+            const current = pathname.startsWith(n.href);
+            return (
+              <Link key={n.href} href={n.href} aria-label={n.label} aria-current={current ? "page" : undefined} className={current ? "on" : ""}>
+                <Icon name={n.icon} size={22} />
+              </Link>
+            );
+          })}
+          <button
+            type="button"
+            aria-label="More"
+            aria-expanded={more}
+            className={more || MORE.some((n) => pathname.startsWith(n.href)) ? "on" : ""}
+            onClick={() => setMore((v) => !v)}
+          >
+            <Icon name="more" size={22} />
+          </button>
+        </div>
+      </nav>
     </div>
   );
 }

@@ -257,9 +257,7 @@
 }
 @media (max-width: 760px) {
   .k-app { flex-direction: column; }
-  .k-app .k-side { position: static; width: 100%; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; }
-  .k-app .k-side nav { flex-direction: row; flex-wrap: wrap; }
-  .k-app .k-promo { display: none; }
+  .k-app .k-side { display: none; }
   .k-app .k-top, .k-app .k-content { padding-left: 1rem; padding-right: 1rem; }
   .k-app .k-cash, .k-app .k-auto, .k-app .k-return { grid-column: span 12; }
   .k-app .k-search { width: 100%; margin-left: 0; }
@@ -494,4 +492,60 @@
 @media (max-width: 1000px) {
   .k-app .k-profile { grid-template-columns: minmax(0, 1fr); }
   .k-app .k-goalform .k-two { grid-template-columns: 1fr; }
+}
+
+/* Phone layout: a floating dock replaces the sidebar, and the dashboard follows the phone design. */
+.k-app .k-phone, .k-app .k-dock, .k-app .k-welcome { display: none; }
+@media (max-width: 760px) {
+  .k-app .k-desk { display: none !important; }
+  .k-app .k-body { padding-bottom: 5.5rem; }
+  .k-app .k-top { padding-top: 0.75rem; padding-bottom: 0.75rem; gap: 0.75rem; border-bottom: 0; background: transparent; }
+  .k-app .k-top h1 { font-size: 22px; line-height: 28px; }
+  .k-app .k-me-text, .k-app .k-me .k-quiet { display: none; }
+  .k-app .k-welcome { display: grid; line-height: 18px; }
+  .k-app .k-welcome small { color: var(--ink-muted); font-size: 12px; }
+  .k-app .k-welcome strong { font: 600 15px/20px var(--head); letter-spacing: -0.01em; }
+  .k-app .k-content { padding-top: 0.5rem; padding-bottom: 1rem; }
+  .k-app .k-foot { padding: 0.75rem 1rem; border-top: 0; }
+
+  .k-app .k-dash { gap: 1.25rem; }
+  .k-app .k-kpis { gap: 0.75rem; }
+  .k-app .k-hero { padding: 1.25rem; }
+  .k-app .k-hero-value { font-size: 34px; line-height: 38px; }
+  .k-app .k-label.k-phone { display: inline; }
+  .k-app .k-quick { display: grid; grid-column: span 12; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; margin: 0.25rem 0; }
+  .k-app .k-quick a { display: grid; justify-items: center; gap: 0.375rem; text-decoration: none; font-size: 12px; line-height: 16px; font-weight: 500; }
+  .k-app .k-quick a span { display: grid; place-items: center; width: 3.5rem; height: 3.5rem; border: 1px solid var(--line); border-radius: 16px; background: var(--card); }
+  .k-app .k-quick a.on { font-weight: 600; }
+  .k-app .k-quick a.on span { border-color: var(--obsidian); background: var(--lime); }
+  .k-app .k-goalmini { display: grid; grid-column: span 6; align-content: space-between; gap: 0.75rem; padding: 1rem; text-decoration: none; }
+  .k-app .k-goalmini .k-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .k-app .k-goalpct { color: var(--lime); font: 600 13px/18px var(--head); }
+  .k-app .k-goalmini .k-meter { margin-top: 0.5rem; }
+  .k-app .k-return { grid-column: span 6; order: 2; padding: 1rem; }
+  .k-app .k-goalmini { order: 3; }
+  .k-app .k-hero { order: 0; }
+  .k-app .k-quick { order: 1; }
+  .k-app .k-chart { padding: 1rem; }
+  .k-app .k-table-head { padding: 1rem 1rem 0.25rem; border-bottom: 0; }
+  .k-app .k-link.k-phone { display: inline; }
+  .k-app .k-marketlist { display: block; margin: 0; padding: 0 1rem 0.5rem; list-style: none; }
+  .k-app .k-marketlist li { border-bottom: 1px solid var(--line); }
+  .k-app .k-marketlist li:last-child { border-bottom: 0; }
+  .k-app .k-marketlist a { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 0; text-decoration: none; }
+  .k-app .k-tile { display: grid; place-items: center; flex-shrink: 0; width: 2.5rem; height: 2.5rem; border-radius: 12px; background: var(--card-subtle); font: 600 13px/18px var(--head); }
+  .k-app .k-grow { display: grid; flex: 1; min-width: 0; }
+  .k-app .k-grow strong { font: 600 15px/20px var(--head); }
+  .k-app .k-grow small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-muted); font-size: 12px; }
+  .k-app .k-right { display: grid; justify-items: end; gap: 0.125rem; }
+
+  .k-app .k-dock { display: block; position: fixed; bottom: 1rem; left: 50%; z-index: 40; transform: translateX(-50%); }
+  .k-app .k-dock-bar { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.75rem; border-radius: 99px; background: var(--obsidian); box-shadow: 0 8px 24px rgb(17 19 18 / 0.25); }
+  .k-app .k-dock-bar a, .k-app .k-dock-bar button { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; border-radius: 50%; background: transparent; color: rgb(255 255 255 / 0.75); cursor: pointer; }
+  .k-app .k-dock-bar a:hover, .k-app .k-dock-bar button:hover { background: rgb(255 255 255 / 0.12); color: #fff; }
+  .k-app .k-dock-bar .on, .k-app .k-dock-bar .on:hover { background: var(--lime); color: var(--obsidian); }
+  .k-app .k-more { position: absolute; right: 0; bottom: calc(100% + 0.5rem); display: grid; gap: 0.125rem; min-width: 12.5rem; padding: 0.5rem; border: 1px solid var(--line); border-radius: 20px; background: var(--card); box-shadow: 0 8px 24px rgb(17 19 18 / 0.15); }
+  .k-app .k-more a, .k-app .k-more button { display: flex; align-items: center; gap: 0.75rem; width: 100%; padding: 0.625rem 0.75rem; border: 0; border-radius: 12px; background: transparent; color: var(--ink); font: 600 13px/18px var(--text); text-align: left; text-decoration: none; cursor: pointer; }
+  .k-app .k-more a:hover, .k-app .k-more button:hover { background: var(--card-subtle); }
+  .k-app .k-more a.on { background: var(--obsidian); color: #fff; }
 }

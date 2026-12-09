@@ -118,6 +118,8 @@ export default function DashboardPage() {
   const biggest = Math.max(1, ...top.map((p) => p.value));
   const nextPortfolio = view.next ? data.portfolios.find((p) => p.id === view.next!.portfolioId) : undefined;
   const hasPortfolio = data.portfolios.length > 0;
+  const goalSet = account.targetAmount > 0;
+  const goalPercent = goalSet ? Math.min(100, Math.round((view.value / account.targetAmount) * 100)) : 0;
 
   return (
     <div className="k-dash">
@@ -143,13 +145,33 @@ export default function DashboardPage() {
             ) : (
               <span className="k-label">Nothing invested yet</span>
             )}
-            <Link href="/invest" className="k-btn light">
+            <Link href="/invest" className="k-btn light k-desk">
               Invest now
             </Link>
+            <span className="k-label k-phone">Cash: {wholeNaira(data.wallet?.balance ?? 0)}</span>
           </div>
         </div>
 
-        <div className="k-card k-cash">
+        <nav aria-label="Quick actions" className="k-quick k-phone">
+          <Link href="/wallet/add">
+            <span><Icon name="plus" size={22} /></span>
+            Add cash
+          </Link>
+          <Link href="/invest" className="on">
+            <span><Icon name="bolt" size={22} /></span>
+            Invest
+          </Link>
+          <Link href="/plans">
+            <span><Icon name="repeat" size={22} /></span>
+            Auto-plan
+          </Link>
+          <Link href="/learn">
+            <span><Icon name="book" size={22} /></span>
+            Learn
+          </Link>
+        </nav>
+
+        <div className="k-card k-cash k-desk">
           <div className="k-row">
             <span className="k-label">Available cash</span>
             <span className="k-dot">
@@ -184,11 +206,24 @@ export default function DashboardPage() {
           )}
         </div>
 
-        <div className="k-card k-auto">
+        <div className="k-card k-auto k-desk">
           <span className="k-label">Auto-invest per month</span>
           <p className="k-big">{wholeNaira(view.active.reduce((s, p) => s + monthlyAmount(p), 0))}</p>
           <span className={`k-chip ${view.active.length ? "gain" : "quiet"}`}>{view.active.length} active</span>
         </div>
+
+        <Link href="/profile" className="k-card dark k-goalmini k-phone">
+          <div className="k-row">
+            <span className="k-label">{goalSet ? account.goal : "Your goal"}</span>
+            {goalSet && <span className="k-goalpct">{goalPercent}%</span>}
+          </div>
+          <div>
+            <p className="k-mid-value">{goalSet ? compactNaira(view.value) : "Not set"}</p>
+            <div className="k-meter" aria-hidden="true">
+              <div style={{ width: `${goalPercent}%` }} />
+            </div>
+          </div>
+        </Link>
 
         <div className="k-card lime k-return">
           <span className="k-label strong">Return so far</span>
@@ -227,7 +262,7 @@ export default function DashboardPage() {
           )}
         </div>
 
-        <div className="k-stack">
+        <div className="k-stack k-desk">
           <div className="k-card dark k-risk">
             <div>
               <span className="k-label">Risk profile</span>
@@ -266,7 +301,7 @@ export default function DashboardPage() {
       <section aria-label="Markets" className="k-card k-table">
         <div className="k-table-head">
           <h2>Markets today</h2>
-          <div className="k-search">
+          <div className="k-search k-desk">
             <Icon name="search" size={18} />
             <input
               type="search"
@@ -276,9 +311,35 @@ export default function DashboardPage() {
               onChange={(e) => setQuery(e.target.value)}
             />
           </div>
-          {view.asOf && <span className="k-label">Close, {day(view.asOf)}</span>}
+          {view.asOf && <span className="k-label k-desk">Close, {day(view.asOf)}</span>}
+          <Link href="/markets" className="k-link k-phone">
+            See all
+          </Link>
         </div>
-        <div className="k-scroll">
+        <ul className="k-marketlist k-phone">
+          {markets.slice(0, 4).map(({ asset: a, change }) => (
+            <li key={a.id}>
+              <Link href={`/markets/${a.symbol}`}>
+                <span className="k-tile">{a.symbol.slice(0, 2)}</span>
+                <span className="k-grow">
+                  <strong>{a.symbol}</strong>
+                  <small>
+                    {a.name} · {CLASS_LABEL[a.assetClass]}
+                  </small>
+                </span>
+                <span className="k-right">
+                  <span className="k-price">{price(a)}</span>
+                  {change ? (
+                    <span className={`k-chip ${change.changePercent >= 0 ? "gain" : "loss"}`}>{signed(change.changePercent)}</span>
+                  ) : a.assetClass === "FIXED_INCOME" ? (
+                    <span className="k-chip quiet">{(a.dividendYield * 100).toFixed(1)}% yr</span>
+                  ) : null}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <div className="k-scroll k-desk">
           <table>
             <thead>
               <tr>
@@ -332,6 +393,8 @@ export default function DashboardPage() {
     </div>
   );
 }
+
+const compactNaira = (n: number) => (n >= 1000 ? `₦${(n / 1000).toFixed(1).replace(/\.0$/, "")}k` : wholeNaira(n));
 
 function ret(p: Portfolio) {
   return p.invested > 0 ? ((p.value - p.invested) / p.invested) * 100 : 0;
