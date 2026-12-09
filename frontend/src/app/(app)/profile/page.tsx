@@ -123,7 +123,16 @@ export default function ProfilePage() {
             <Mascot variant="smile" />
           </div>
         </div>
-        <div className="k-identity-risk">
+        <div className="k-identity-risk k-phone k-riskrow">
+          <div>
+            <span className="k-label">Risk profile</span>
+            <p className="k-title">{risk ? labelCase(risk) : "Not set"}</p>
+          </div>
+          <Link href="/invest?tab=build&retake=1" className="k-btn light small">
+            {risk ? "Retake quiz" : "Take quiz"}
+          </Link>
+        </div>
+        <div className="k-identity-risk k-desk">
           <div className="k-row">
             <span className="k-label">Risk profile</span>
             <span className="k-chip lime">{risk ? labelCase(risk) : "Not set"}</span>
@@ -133,14 +142,14 @@ export default function ProfilePage() {
             {risk ? "Retake risk quiz" : "Take risk quiz"}
           </Link>
         </div>
-        <button type="button" className="k-signout" onClick={signOut}>
+        <button type="button" className="k-signout k-desk" onClick={signOut}>
           <span>Sign out of Kernel</span>
           <Icon name="logout" size={18} />
         </button>
       </section>
 
       <div className="k-profile-side">
-        <section aria-label="Investment goal" className="k-card k-goal">
+        <section aria-label="Investment goal" className={`k-card k-goal${editing ? "" : " k-flat"}`}>
           <div className="k-row">
             <div className="k-row left">
               <h2>Your goal</h2>
@@ -243,6 +252,11 @@ export default function ProfilePage() {
           </form>
         </section>
       </div>
+
+      <button type="button" className="k-card k-signcard k-phone" onClick={signOut}>
+        <span>Sign out</span>
+        <Icon name="logout" size={18} />
+      </button>
     </div>
   );
 }

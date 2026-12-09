@@ -729,3 +729,16 @@
   .k-app .k-upnext .k-btn { display: block; width: 100%; text-align: center; padding: 0.75rem 1rem; border-radius: 14px; }
   .k-app .k-guidelist .k-chev { color: var(--ink-muted); font-size: 22px; line-height: 1; }
 }
+
+/* Profile on a phone */
+.k-app .k-signcard { display: none; }
+@media (max-width: 760px) {
+  .k-app .k-profile { gap: 1rem; }
+  .k-app .k-identity { gap: 1rem; padding: 1.25rem; }
+  .k-app .k-riskrow { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+  .k-app .k-riskrow .k-title { margin: 0; color: #fff; }
+  .k-app .k-riskrow .k-btn { flex: none; }
+  .k-app .k-goal.k-flat { padding: 0; border: 0; background: transparent; box-shadow: none; gap: 0.75rem; }
+  .k-app .k-goal.k-flat .k-goalbox { padding: 1rem; border: 1px solid var(--line); border-radius: 20px; background: var(--card); }
+  .k-app .k-signcard { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 1rem; color: var(--loss); font: 600 15px/20px var(--head); letter-spacing: -0.01em; cursor: pointer; text-align: left; }
+}
