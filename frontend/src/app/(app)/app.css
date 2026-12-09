@@ -674,3 +674,20 @@
   .k-app .k-dash > .k-seg::-webkit-scrollbar { display: none; }
   .k-app .k-dash > .k-seg button { flex: none; white-space: nowrap; }
 }
+
+/* Wallet on a phone */
+.k-app .k-reserved, .k-app .k-phone-error { display: none; }
+@media (max-width: 760px) {
+  .k-app .k-reserved { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-top: 0.75rem; border-top: 1px solid rgb(255 255 255 / 0.15); }
+  .k-app .k-reserved strong { font: 500 12px/16px var(--text); font-variant-numeric: tabular-nums; }
+  .k-app .k-phone-error { display: block; margin: 0; }
+  .k-app .k-bento button.k-card { width: 100%; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+  .k-app .k-bento button.k-card:disabled { opacity: 0.6; cursor: default; }
+  .k-app .k-bento .k-card.soft { border: 1px solid var(--line); background: #dce8d9; }
+  .k-app .k-bento .k-title.loss { color: var(--loss); }
+  .k-app .k-bento .k-label.gain { color: var(--gain); }
+  .k-app .k-mk-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.875rem 1rem; border-bottom: 1px solid var(--line); }
+  .k-app .k-mk-head h2 { margin: 0; font: 600 15px/20px var(--head); letter-spacing: -0.01em; }
+  .k-app .k-mk-row .k-amt { font: 600 15px/20px var(--head); font-variant-numeric: tabular-nums; }
+  .k-app .k-mk-row .k-amt.gain { color: var(--gain); }
+}

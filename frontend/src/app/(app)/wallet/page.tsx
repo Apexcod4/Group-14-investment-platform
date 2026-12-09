@@ -110,6 +110,10 @@ export default function WalletPage() {
               <Mascot variant="wallet" />
             </div>
           </div>
+          <div className="k-reserved">
+            <span className="k-label">Due for auto-invest in 30 days</span>
+            <strong>{naira(dueSoon)}</strong>
+          </div>
           <div className="k-actions">
             <Link href="/wallet/add" className="k-btn sage">
               Add money
@@ -120,7 +124,7 @@ export default function WalletPage() {
           </div>
         </div>
 
-        <div className="k-card k-alloc">
+        <div className="k-card k-alloc k-desk">
           <div className="k-row">
             <h2>Cash and quick top-up</h2>
             <span className="k-chip sage">Practice naira</span>
@@ -153,7 +157,25 @@ export default function WalletPage() {
         </div>
       </section>
 
-      <section aria-label="Wallet activity" className="k-card k-table">
+      <section aria-label="Cash breakdown" className="k-bento">
+        <div className="k-card">
+          <span className="k-label">{left >= 0 ? "Free to invest" : "Short by"}</span>
+          <p className={`k-title ${left < 0 ? "loss" : ""}`}>{naira(Math.abs(left))}</p>
+          <span className={`k-label ${left >= 0 ? "gain" : ""}`}>{left >= 0 ? "After auto-invest" : "For auto-invest"}</span>
+        </div>
+        <button type="button" className="k-card soft k-topup" disabled={busy} onClick={() => add(10000)}>
+          <span className="k-label">Instant top-up</span>
+          <p className="k-title">+{wholeNaira(10000)}</p>
+          <span className="k-label">Practice credit</span>
+        </button>
+      </section>
+      {error && (
+        <p role="alert" className="k-error k-phone-error">
+          {error}
+        </p>
+      )}
+
+      <section aria-label="Wallet activity" className="k-card k-table k-desk">
         <div className="k-table-head">
           <h2>Recent wallet activity</h2>
           <span className="k-label">
@@ -198,6 +220,34 @@ export default function WalletPage() {
             </tbody>
           </table>
         </div>
+      </section>
+
+      <section aria-label="Recent activity" className="k-card k-mk-list">
+        <div className="k-mk-head">
+          <h2>Recent activity</h2>
+          <span className="k-label">
+            {recent.length} {recent.length === 1 ? "entry" : "entries"}
+          </span>
+        </div>
+        {recent.map((t) => {
+          const d = describe(t);
+          const credit = t.type === "CREDIT";
+          return (
+            <div key={t.id} className="k-mk-row">
+              <span className="k-grow">
+                <strong>{d.title}</strong>
+                <small>
+                  {d.method} · {day(t.createdAt.slice(0, 10))}
+                </small>
+              </span>
+              <strong className={`k-amt ${credit ? "gain" : ""}`}>
+                {credit ? "+" : "-"}
+                {naira(t.amount)}
+              </strong>
+            </div>
+          );
+        })}
+        {recent.length === 0 && <p className="k-sub k-mk-empty">Nothing yet. Add some practice naira to get started.</p>}
       </section>
     </div>
   );
