@@ -5,10 +5,11 @@ import { useEffect, useState } from "react";
 import { Mascot } from "@/components/app/Mascot";
 import { useSession } from "@/components/Session";
 import {
-  buyPortfolio, createWallet, fundWallet, getQuestions, getWallet, recommend, submitRisk,
-  type Portfolio, type QuizQuestion, type RecOption, type Recommendation, type Wallet,
+  buyPortfolio, createWallet, getQuestions, getWallet, listAssets, recommend, submitRisk,
+  type Asset, type Portfolio, type QuizQuestion, type Recommendation, type Wallet,
 } from "@/lib/api";
 import { naira } from "@/lib/format";
+import { CLASS_LABEL } from "@/lib/markets";
 
 /** Highest asset risk (of 10) shown for each quiz result. */
 const RISK_LIMIT: Record<string, number> = { CONSERVATIVE: 4, MODERATE: 7, GROWTH: 10 };
@@ -23,10 +24,6 @@ export function BuildForMe({ startRetaking = false }: { startRetaking?: boolean 
 
   return (
     <>
-      {profile !== null && !retaking && (
-        <p className="lede">Say what you can invest, and Kernel suggests portfolios with the reasons behind them.</p>
-      )}
-
       {profile === null || retaking ? (
         <Quiz
           onDone={(a) => {
@@ -36,12 +33,14 @@ export function BuildForMe({ startRetaking = false }: { startRetaking?: boolean 
         />
       ) : (
         <>
-          <p>
-            Your risk profile: <strong>{PROFILE_LABEL[profile] ?? profile}</strong>{" "}
-            <button type="button" className="ghost" onClick={() => setRetaking(true)}>
-              Retake the quiz
+          <div className="k-row left k-profilebar">
+            <span className="k-chip sage">
+              {PROFILE_LABEL[profile] ?? profile} profile · assets up to risk {RISK_LIMIT[profile]} of 10
+            </span>
+            <button type="button" className="k-quiet" onClick={() => setRetaking(true)}>
+              Retake quiz
             </button>
-          </p>
+          </div>
           <Builder riskLimit={RISK_LIMIT[profile]} />
         </>
       )}
@@ -192,12 +191,23 @@ function Quiz({ onDone }: { onDone: (a: Awaited<ReturnType<typeof submitRisk>>) 
   );
 }
 
+const SWATCH = ["#111312", "#94c291", "#f5c52b", "#5c635e", "#dce8d9"];
+const PRESETS = [10000, 25000, 50000, 100000];
+const MIN_BUDGET = 1000;
+
+const parseMoney = (v: string) => Number(v.replace(/[,\s₦]/g, ""));
+const grouped = (n: number) => n.toLocaleString("en-NG");
+
 function Builder({ riskLimit }: { riskLimit: number }) {
   const [wallet, setWallet] = useState<Wallet | null>(null);
-  const [budget, setBudget] = useState("");
+  const [assets, setAssets] = useState<Asset[]>([]);
+  const [budget, setBudget] = useState("50,000");
   const [result, setResult] = useState<Recommendation | null>(null);
+  const [pick, setPick] = useState(0);
+  const [name, setName] = useState("");
   const [bought, setBought] = useState<Portfolio | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
 
   async function loadWallet() {
@@ -210,159 +220,226 @@ function Builder({ riskLimit }: { riskLimit: number }) {
 
   useEffect(() => {
     loadWallet().catch((e) => setError(message(e, "Couldn't load your wallet.")));
+    listAssets().then(setAssets, () => setAssets([]));
   }, []);
 
-  async function onSuggest(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
-    setBought(null);
-    setBusy(true);
-    try {
-      setResult(await recommend(Number(budget), riskLimit));
-    } catch (err) {
-      setError(message(err, "Couldn't build suggestions."));
-    } finally {
-      setBusy(false);
+  const amount = parseMoney(budget);
+  const valid = Number.isFinite(amount) && amount >= MIN_BUDGET;
+
+  // Suggestions follow the budget as it is typed, once it has settled for a moment.
+  useEffect(() => {
+    if (!valid) {
+      setResult(null);
+      return;
     }
-  }
+    let stale = false;
+    setLoading(true);
+    const t = setTimeout(() => {
+      recommend(amount, riskLimit).then(
+        (r) => {
+          if (stale) return;
+          setResult(r);
+          setPick(0);
+          setError(null);
+          setLoading(false);
+        },
+        (e) => {
+          if (stale) return;
+          setResult(null);
+          setError(message(e, "Couldn't build suggestions."));
+          setLoading(false);
+        },
+      );
+    }, 400);
+    return () => {
+      stale = true;
+      clearTimeout(t);
+    };
+  }, [amount, valid, riskLimit]);
 
-  return (
-    <>
-      <WalletCard wallet={wallet} onChange={loadWallet} />
+  const option = result?.options[pick];
+  useEffect(() => setName(option?.name ?? ""), [option?.name]);
 
-      <form onSubmit={onSuggest} className="form narrow" aria-label="Budget">
-        <h2>How much do you want to invest?</h2>
-        <label>
-          Amount (₦)
-          <input type="number" inputMode="decimal" min="1000" step="0.01" required value={budget} onChange={(e) => setBudget(e.target.value)} />
-          <span className="hint">At least ₦1,000. Assets up to risk {riskLimit} of 10 are used, based on your quiz.</span>
-        </label>
-        <button type="submit" disabled={busy}>{busy ? "Working…" : "Suggest portfolios"}</button>
-      </form>
-
-      {error && <p className="notice" role="alert">{error}</p>}
-
-      {bought && (
-        <p className="success" role="status">
-          Bought <strong>{bought.name}</strong> for {naira(bought.invested)}.{" "}
-          <Link href="/plans">Set up auto-invest for it</Link>.
-        </p>
-      )}
-
-      {result && (
-        <section aria-label="Suggested portfolios">
-          <h2>Suggestions for {naira(result.amount)}</h2>
-          <p className="muted">
-            {result.notice} Prices are end-of-day, and US assets are converted to naira at a fixed rate, so units are approximate.
-          </p>
-          {result.options.length === 0 && <p className="muted">Nothing fits that amount and risk level. Try a larger amount.</p>}
-          <div className="options">
-            {result.options.map((o) => (
-              <Option
-                key={o.name}
-                option={o}
-                balance={wallet?.balance ?? 0}
-                onBought={async (p) => {
-                  setBought(p);
-                  setResult(null);
-                  await loadWallet();
-                }}
-              />
-            ))}
-          </div>
-        </section>
-      )}
-    </>
-  );
-}
-
-function WalletCard({ wallet, onChange }: { wallet: Wallet | null; onChange: () => Promise<void> }) {
-  const [amount, setAmount] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  async function onAdd(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
-    setBusy(true);
-    try {
-      await fundWallet(Number(amount));
-      setAmount("");
-      await onChange();
-    } catch (err) {
-      setError(message(err, "Couldn't add the money."));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <section className="walletcard" aria-label="Wallet">
-      <p>
-        Wallet balance: <strong>{wallet ? naira(wallet.balance) : "…"}</strong>
-      </p>
-      <form onSubmit={onAdd} className="inline">
-        <label>
-          Add money (₦, simulated)
-          <input type="number" min="100" step="0.01" required value={amount} onChange={(e) => setAmount(e.target.value)} />
-        </label>
-        <button type="submit" className="ghost" disabled={busy}>{busy ? "Adding…" : "Add"}</button>
-      </form>
-      {error && <p className="notice" role="alert">{error}</p>}
-    </section>
-  );
-}
-
-function Option({ option, balance, onBought }: { option: RecOption; balance: number; onBought: (p: Portfolio) => Promise<void> }) {
-  const [name, setName] = useState(option.name);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const short = balance < option.total;
+  const bySymbol = new Map(assets.map((a) => [a.symbol, a]));
+  const balance = wallet?.balance ?? 0;
+  const short = option ? Math.max(0, option.total - balance) : 0;
+  // Only what the data supports: dividends and interest, weighted by how much goes into each asset.
+  const yieldPct = option
+    ? (option.items.reduce((s, i) => s + i.amount * (bySymbol.get(i.symbol)?.dividendYield ?? 0), 0) / option.total) * 100
+    : 0;
 
   async function onBuy() {
+    if (!option) return;
     setError(null);
     setBusy(true);
     try {
       const p = await buyPortfolio(name, option.items.map((i) => ({ symbol: i.symbol, amount: i.amount })));
-      await onBought(p);
+      setBought(p);
+      setResult(null);
+      await loadWallet();
     } catch (err) {
       setError(message(err, "Couldn't buy this portfolio."));
+    } finally {
       setBusy(false);
     }
   }
 
   return (
-    <article className="option">
-      <h3>{option.name}</h3>
-      <p className="muted">
-        {option.riskLevel} risk · {naira(option.total)}
-      </p>
-      <p>{option.reason}</p>
-      <div className="scroll">
-        <table>
-          <thead>
-            <tr><th>Asset</th><th className="num">Amount</th><th className="num">Units</th></tr>
-          </thead>
-          <tbody>
-            {option.items.map((i) => (
-              <tr key={i.symbol}>
-                <td><strong>{i.symbol}</strong> <span className="muted">{i.name}</span></td>
-                <td className="num">{naira(i.amount)}</td>
-                <td className="num">{i.units}</td>
-              </tr>
+    <div className="k-build">
+      <div className="k-build-left">
+        <section className="k-card dark k-budget" aria-label="Budget">
+          <div className="k-row">
+            <div>
+              <span className="k-label">Step 2 of 2</span>
+              <h2>
+                <label htmlFor="budget">Enter your simulated budget</label>
+              </h2>
+            </div>
+            <div className="k-mascot-box">
+              <Mascot variant="smile" />
+            </div>
+          </div>
+          <div className="k-money">
+            <span aria-hidden="true">₦</span>
+            <input
+              id="budget"
+              inputMode="decimal"
+              autoComplete="off"
+              value={budget}
+              onChange={(e) => setBudget(e.target.value)}
+              aria-describedby="budget-hint"
+            />
+            <small>NGN</small>
+          </div>
+          <div className="k-chips">
+            {PRESETS.map((n) => (
+              <button key={n} type="button" className={amount === n ? "on" : ""} onClick={() => setBudget(grouped(n))}>
+                ₦{n / 1000}k
+              </button>
             ))}
-          </tbody>
-        </table>
+          </div>
+          <p id="budget-hint" className={valid ? "k-label" : "k-label k-warn"}>
+            {valid ? `Assets up to risk ${riskLimit} of 10 are used, based on your quiz.` : `Enter at least ${naira(MIN_BUDGET).replace(".00", "")}.`}
+          </p>
+          <div className="k-row k-walletline">
+            <span className="k-label">Wallet cash available</span>
+            <strong>{wallet ? naira(wallet.balance) : "…"}</strong>
+          </div>
+        </section>
+
+        <section className="k-card k-confirm" aria-label="Confirm">
+          {bought ? (
+            <p role="status" className="k-success">
+              Bought <strong>{bought.name}</strong> for {naira(bought.invested)}.{" "}
+              <Link href="/plans">Set up auto-invest for it</Link> or <Link href="/portfolio">see your portfolios</Link>.
+            </p>
+          ) : (
+            <>
+              <div className="k-row">
+                <span className="k-label">Estimated yearly income</span>
+                <span className="k-yield">{option ? `~${yieldPct.toFixed(1)}% / yr` : "..."}</span>
+              </div>
+              <p className="k-sub body">
+                {option
+                  ? `Splits your ${naira(option.total).replace(".00", "")} across ${option.items.length} simulated assets in one click. Dividends and interest only, so it ignores price moves.`
+                  : "Pick a budget to see how Kernel would split it."}
+              </p>
+              <label className="k-namefield">
+                <span className="k-label">Portfolio name</span>
+                <input value={name} maxLength={120} onChange={(e) => setName(e.target.value)} disabled={!option} />
+              </label>
+              {short > 0 && (
+                <p className="k-sub body">
+                  Your wallet needs {naira(short)} more. <Link href="/wallet/add">Add money</Link>
+                </p>
+              )}
+              {error && (
+                <p role="alert" className="k-error banner">
+                  {error}
+                </p>
+              )}
+              <button type="button" className="k-btn dark wide" disabled={!option || busy || short > 0 || name.trim() === ""} onClick={onBuy}>
+                {busy ? "Buying" : "Confirm & build portfolio"}
+              </button>
+            </>
+          )}
+        </section>
       </div>
-      <label>
-        Portfolio name
-        <input value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />
-      </label>
-      {short && <p className="hint">Your wallet needs {naira(option.total - balance)} more. Add money above.</p>}
-      {error && <p className="notice" role="alert">{error}</p>}
-      <button type="button" disabled={busy || short || name.trim() === ""} onClick={onBuy}>
-        {busy ? "Buying…" : `Buy for ${naira(option.total)}`}
-      </button>
-    </article>
+
+      <section className="k-card k-suggest" aria-label="Suggested portfolio" aria-busy={loading}>
+        {option && result ? (
+          <>
+            <div className="k-row">
+              <div>
+                <h2>Suggested portfolio</h2>
+                <p className="k-sub body">{option.reason}</p>
+              </div>
+              <span className="k-chip gain">{option.items.length} assets</span>
+            </div>
+
+            {result.options.length > 1 && (
+              <div className="k-seg" role="group" aria-label="Portfolio options">
+                {result.options.map((o, i) => (
+                  <button key={o.name} type="button" aria-pressed={pick === i} className={pick === i ? "on" : ""} onClick={() => setPick(i)}>
+                    {o.name}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <div className="k-allocbar" aria-hidden="true">
+              {option.items.map((i, n) => (
+                <div key={i.symbol} style={{ width: `${(i.amount / option.total) * 100}%`, background: SWATCH[n % SWATCH.length] }} />
+              ))}
+            </div>
+
+            <ul className="k-holdlist">
+              {option.items.map((i, n) => {
+                const a = bySymbol.get(i.symbol);
+                return (
+                  <li key={i.symbol}>
+                    <div className="k-row">
+                      <div className="k-row left">
+                        <i style={{ background: SWATCH[n % SWATCH.length] }} aria-hidden="true" />
+                        <span className="k-title">
+                          {i.name} ({i.symbol})
+                        </span>
+                        {a && <span className="k-chip outline">{CLASS_LABEL[a.assetClass]}</span>}
+                      </div>
+                      <span className="k-title k-figures">
+                        {Math.round((i.amount / option.total) * 100)}% · {naira(i.amount)}
+                      </span>
+                    </div>
+                    <div className="k-why">
+                      <span>Why this?</span>
+                      <p>
+                        {a ? `${a.sector}. ` : ""}Risk {i.risk} of 10
+                        {a && a.dividendYield > 0 ? `, pays about ${(a.dividendYield * 100).toFixed(1)}% a year` : ""}. About {i.units} units at today&apos;s price.
+                      </p>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+            <p className="k-sub">
+              {result.notice} Prices are end-of-day, and US assets are converted to naira at a fixed rate, so units are approximate.
+            </p>
+          </>
+        ) : (
+          <div className="k-empty">
+            <h2>Suggested portfolio</h2>
+            <p>
+              {bought
+                ? "Your portfolio is built. Change the budget to see more suggestions."
+                : loading
+                  ? "Working out suggestions."
+                  : valid && result
+                    ? "Nothing fits that amount and risk level. Try a larger amount."
+                    : "Enter a budget of at least ₦1,000 to see the suggested split."}
+            </p>
+          </div>
+        )}
+      </section>
+    </div>
   );
 }
