@@ -21,6 +21,7 @@ import {
   type Wallet,
 } from "@/lib/api";
 import { day, naira, wholeNaira } from "@/lib/format";
+import { monthlyAmount } from "@/lib/plans";
 
 interface Data {
   portfolios: Portfolio[];
@@ -40,8 +41,6 @@ const CLASS_LABEL: Record<Asset["assetClass"], string> = {
 const price = (a: Asset) => (a.currency === "NGN" ? naira(a.lastPrice) : `$${a.lastPrice.toFixed(2)}`);
 const signed = (n: number) => `${n > 0 ? "+" : n < 0 ? "-" : ""}${Math.abs(n).toFixed(2)}%`;
 
-/** What an active plan adds in a month; a weekly plan runs 52 times a year. */
-const monthly = (p: Plan) => (p.frequency === "WEEKLY" ? (p.amount * 52) / 12 : p.amount);
 
 async function load(): Promise<Data> {
   const [portfolios, wallet, plans, assets, changes] = await Promise.allSettled([
@@ -197,7 +196,7 @@ export default function DashboardPage() {
 
         <div className="k-card k-auto">
           <span className="k-label">Auto-invest per month</span>
-          <p className="k-big">{wholeNaira(view.active.reduce((s, p) => s + monthly(p), 0))}</p>
+          <p className="k-big">{wholeNaira(view.active.reduce((s, p) => s + monthlyAmount(p), 0))}</p>
           <span className={`k-chip ${view.active.length ? "gain" : "quiet"}`}>{view.active.length} active</span>
         </div>
 

@@ -15,20 +15,9 @@ import {
   type WalletTransaction,
 } from "@/lib/api";
 import { day, naira, wholeNaira } from "@/lib/format";
+import { runsWithin } from "@/lib/plans";
 
 const QUICK = [5000, 10000, 25000];
-const DAY_MS = 86_400_000;
-
-/** How many times an active plan will run in the next `days` days. */
-function runsWithin(plan: Plan, days: number, now: number): number {
-  if (plan.status !== "ACTIVE") return 0;
-  const first = new Date(plan.nextRun).getTime();
-  const end = now + days * DAY_MS;
-  if (first > end) return 0;
-  if (plan.frequency === "MONTHLY") return 1;
-  return Math.floor((end - Math.max(first, now)) / (7 * DAY_MS)) + 1;
-}
-
 /** Plain-language activity for a wallet entry, from the reference the back end stored with it. */
 function describe(t: WalletTransaction): { title: string; method: string } {
   if (t.reference.startsWith("FUND-")) return { title: "Simulated deposit", method: "Practice top-up" };

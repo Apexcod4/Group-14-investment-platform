@@ -1,81 +1,78 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Mascot } from "@/components/app/Mascot";
 import { useSession } from "@/components/Session";
-import { changePlan, createPlan, getPlan, listPortfolios, type Frequency, type Plan, type PlanStatus, type Portfolio } from "@/lib/api";
-import { naira, when } from "@/lib/format";
+import { changePlan, createPlan, listPlans, listPortfolios, type Frequency, type Plan, type PlanStatus, type Portfolio } from "@/lib/api";
+import { naira, wholeNaira, when } from "@/lib/format";
+import { monthlyAmount, runsWithin } from "@/lib/plans";
 import { validatePlan } from "@/lib/plan-rules";
 
-const STORAGE_PREFIX = "kernel.planIds.";
-
-const STATUS_LABEL: Record<PlanStatus, string> = {
-  ACTIVE: "Active",
-  PAUSED: "Paused",
-  SUSPENDED: "Suspended",
-  COMPLETED: "Completed",
-  CANCELLED: "Cancelled",
+const STATUS: Record<PlanStatus, { label: string; chip: string }> = {
+  ACTIVE: { label: "Active", chip: "gain" },
+  PAUSED: { label: "Paused", chip: "quiet" },
+  SUSPENDED: { label: "Suspended", chip: "loss" },
+  COMPLETED: { label: "Completed", chip: "quiet" },
+  CANCELLED: { label: "Cancelled", chip: "quiet" },
 };
 
-const FREQ_LABEL: Record<Frequency, string> = { WEEKLY: "every week", MONTHLY: "every month" };
-
-function readIds(key: string): number[] {
-  try {
-    return JSON.parse(localStorage.getItem(key) ?? "[]");
-  } catch {
-    return [];
-  }
-}
-
-function saveIds(key: string, ids: number[]) {
-  try {
-    localStorage.setItem(key, JSON.stringify(ids));
-  } catch {
-    /* storage unavailable; the list just won't survive a refresh */
-  }
-}
+const OPEN: PlanStatus[] = ["ACTIVE", "PAUSED", "SUSPENDED"];
+const weekday = (iso: string) => new Intl.DateTimeFormat("en-NG", { weekday: "long" }).format(new Date(iso));
 
 export default function PlansPage() {
   const { account } = useSession();
-  if (account === undefined) return <p className="muted">Loading…</p>;
-  if (account === null) {
-    return (
-      <>
-        <h1>Auto-invest plans</h1>
-        <p className="lede">Sign in to create and manage your plans.</p>
-        <Link href="/sign-in">Sign in or create an account</Link>
-      </>
-    );
-  }
-  return <Plans key={account.id} storageKey={STORAGE_PREFIX + account.id} />;
-}
-
-function Plans({ storageKey }: { storageKey: string }) {
-  const [plans, setPlans] = useState<Plan[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [plans, setPlans] = useState<Plan[] | null>(null);
+  const [portfolios, setPortfolios] = useState<Portfolio[]>([]);
+  const [showForm, setShowForm] = useState(false);
+  const [confirming, setConfirming] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const [portfolios, setPortfolios] = useState<Portfolio[]>([]);
   const [portfolioId, setPortfolioId] = useState("");
   const [amount, setAmount] = useState("");
   const [frequency, setFrequency] = useState<Frequency>("WEEKLY");
   const [firstRun, setFirstRun] = useState("");
 
   const refresh = useCallback(async () => {
-    const ids = readIds(storageKey);
-    const results = await Promise.allSettled(ids.map(getPlan));
-    setPlans(results.flatMap((r) => (r.status === "fulfilled" ? [r.value] : [])));
-    setLoading(false);
-  }, [storageKey]);
+    const [p, list] = await Promise.allSettled([listPlans(), listPortfolios()]);
+    setPlans(p.status === "fulfilled" ? p.value : []);
+    if (list.status === "fulfilled") {
+      setPortfolios(list.value);
+      setPortfolioId((current) => current || (list.value[0] ? String(list.value[0].id) : ""));
+    }
+  }, []);
 
   useEffect(() => {
-    refresh();
-    listPortfolios().then((list) => {
-      setPortfolios(list);
-      setPortfolioId((current) => current || (list[0] ? String(list[0].id) : ""));
-    }, () => {});
+    void refresh();
   }, [refresh]);
+
+  const summary = useMemo(() => {
+    const all = plans ?? [];
+    const active = all.filter((p) => p.status === "ACTIVE");
+    const sum = (f: Frequency) => active.filter((p) => p.frequency === f).reduce((s, p) => s + p.amount, 0);
+    const now = Date.now();
+    return {
+      pace: active.reduce((s, p) => s + monthlyAmount(p), 0),
+      weekly: sum("WEEKLY"),
+      monthly: sum("MONTHLY"),
+      due: active.reduce((s, p) => s + runsWithin(p, 30, now) * p.amount, 0),
+      next: [...active].sort((a, b) => a.nextRun.localeCompare(b.nextRun))[0],
+      activeCount: active.length,
+      pausedCount: all.filter((p) => p.status === "PAUSED" || p.status === "SUSPENDED").length,
+    };
+  }, [plans]);
+
+  const rows = useMemo(
+    () =>
+      [...(plans ?? [])].sort((a, b) => {
+        const open = Number(OPEN.includes(b.status)) - Number(OPEN.includes(a.status));
+        return open || a.nextRun.localeCompare(b.nextRun);
+      }),
+    [plans],
+  );
+
+  const portfolioOf = (id: number) => portfolios.find((p) => p.id === id);
 
   async function onCreate(e: React.FormEvent) {
     e.preventDefault();
@@ -83,20 +80,14 @@ function Plans({ storageKey }: { storageKey: string }) {
     const amt = Number(amount);
     const problem = validatePlan(amt, new Date(firstRun));
     if (problem) return setError(problem);
-
     setBusy(true);
     try {
-      const plan = await createPlan({
-        portfolioId: Number(portfolioId),
-        amount: amt,
-        frequency,
-        firstRun,
-      });
-      saveIds(storageKey, [...readIds(storageKey), plan.id]);
+      await createPlan({ portfolioId: Number(portfolioId), amount: amt, frequency, firstRun });
       setAmount("");
+      setShowForm(false);
       await refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't create the plan.");
+      setError(err instanceof Error ? err.message : "Could not create the plan.");
     } finally {
       setBusy(false);
     }
@@ -104,105 +95,200 @@ function Plans({ storageKey }: { storageKey: string }) {
 
   async function onChange(id: number, action: "pause" | "resume" | "cancel") {
     setError(null);
+    setConfirming(null);
     try {
       await changePlan(id, action);
       await refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't update the plan.");
+      setError(err instanceof Error ? err.message : "Could not update the plan.");
     }
   }
 
+  if (plans === null || !account) return <div className="k-dash" aria-busy="true" />;
+
   return (
-    <>
-      <h1>Auto-invest plans</h1>
-      <p className="lede">Set an amount and a schedule. Kernel invests it for you each time it comes due.</p>
-
-      <div className="split">
-        <form onSubmit={onCreate} className="form" aria-labelledby="new-plan">
-          <h2 id="new-plan">New plan</h2>
-
-          <label>
-            Amount (₦)
-            <input type="number" inputMode="decimal" min="0" step="0.01" required value={amount} onChange={(e) => setAmount(e.target.value)} />
-          </label>
-
-          <label>
-            How often
-            <select value={frequency} onChange={(e) => setFrequency(e.target.value as Frequency)}>
-              <option value="WEEKLY">Every week</option>
-              <option value="MONTHLY">Every month</option>
-            </select>
-          </label>
-
-          <label>
-            First investment
-            <input type="datetime-local" required value={firstRun} onChange={(e) => setFirstRun(e.target.value)} />
-          </label>
-
-          <label>
-            Portfolio
-            {portfolios.length === 0 ? (
-              <span className="hint">
-                You have no portfolio yet. <Link href="/invest">Build one first</Link>.
-              </span>
-            ) : (
-              <select required value={portfolioId} onChange={(e) => setPortfolioId(e.target.value)}>
-                {portfolios.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
-            )}
-          </label>
-
-          <button type="submit" disabled={busy || portfolios.length === 0}>
-            {busy ? "Creating…" : "Create plan"}
+    <div className="k-dash">
+      <section aria-label="Auto-invest summary" className="k-summary">
+        <div className="k-card dark k-hero">
+          <div className="k-row">
+            <div>
+              <span className="k-label">Monthly auto-invest pace</span>
+              <p className="k-hero-value">{naira(Math.round(summary.pace))}</p>
+              <span className="k-label">{summary.next ? `Next debit ${when(summary.next.nextRun)}` : "No debit scheduled"}</span>
+            </div>
+            <div className="k-mascot-box">
+              <Mascot variant="clock" />
+            </div>
+          </div>
+          <button type="button" className="k-btn sage wide" onClick={() => setShowForm((s) => !s)} aria-expanded={showForm}>
+            Create auto-invest plan
           </button>
-        </form>
+        </div>
 
-        <section aria-labelledby="your-plans">
-          <h2 id="your-plans">Your plans</h2>
+        <div className="k-card k-alloc">
+          <div className="k-row">
+            <h2>Schedule breakdown</h2>
+            <span className="k-chip sage">Consistent investing</span>
+          </div>
+          <p className="k-sub body">Invest a fixed amount on a set schedule so you stay consistent without timing the market.</p>
+          <div className="k-tiles three">
+            <div>
+              <span className="k-label">Weekly plans</span>
+              <p className="k-title">{wholeNaira(summary.weekly)}</p>
+            </div>
+            <div>
+              <span className="k-label">Monthly plans</span>
+              <p className="k-title">{wholeNaira(summary.monthly)}</p>
+            </div>
+            <div>
+              <span className="k-label">Due in 30 days</span>
+              <p className="k-title">{wholeNaira(summary.due)}</p>
+            </div>
+          </div>
+        </div>
+      </section>
 
-          {error && (
-            <p className="notice" role="alert">
-              {error}
+      {showForm && (
+        <form onSubmit={onCreate} className="k-card k-planform" aria-labelledby="new-plan">
+          <h2 id="new-plan">New plan</h2>
+          {portfolios.length === 0 ? (
+            <p className="k-sub">
+              You need a portfolio first. <Link href="/invest" className="k-link">Build one</Link>.
             </p>
+          ) : (
+            <div className="k-fields">
+              <label>
+                <span className="k-label">Portfolio</span>
+                <select required value={portfolioId} onChange={(e) => setPortfolioId(e.target.value)}>
+                  {portfolios.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                <span className="k-label">Amount in naira</span>
+                <input type="number" inputMode="decimal" min="0" step="0.01" required value={amount} onChange={(e) => setAmount(e.target.value)} />
+              </label>
+              <label>
+                <span className="k-label">How often</span>
+                <select value={frequency} onChange={(e) => setFrequency(e.target.value as Frequency)}>
+                  <option value="WEEKLY">Every week</option>
+                  <option value="MONTHLY">Every month</option>
+                </select>
+              </label>
+              <label>
+                <span className="k-label">First investment</span>
+                <input type="datetime-local" required value={firstRun} onChange={(e) => setFirstRun(e.target.value)} />
+              </label>
+            </div>
           )}
+          <div className="k-row left">
+            <button type="submit" className="k-btn dark" disabled={busy || portfolios.length === 0}>
+              {busy ? "Creating" : "Create plan"}
+            </button>
+            <button type="button" className="k-quiet" onClick={() => setShowForm(false)}>
+              Cancel
+            </button>
+          </div>
+        </form>
+      )}
 
-          {loading && <p className="muted">Loading…</p>}
-          {!loading && plans.length === 0 && <p className="muted">No plans yet. Fill in the form to create your first one.</p>}
+      {error && (
+        <p role="alert" className="k-error banner">
+          {error}
+        </p>
+      )}
 
-          <ul className="plans">
-            {plans.map((p) => (
-              <li key={p.id}>
-                <div className="plan-head">
-                  <span className="amount">{naira(p.amount)}</span>
-                  <span className={`pill ${p.status.toLowerCase()}`}>{STATUS_LABEL[p.status]}</span>
-                </div>
-                <p className="muted">
-                  {FREQ_LABEL[p.frequency]} · portfolio {p.portfolioId}
-                </p>
-                {(p.status === "ACTIVE" || p.status === "PAUSED" || p.status === "SUSPENDED") && (
-                  <p>Next investment: {when(p.nextRun)}</p>
-                )}
-                {p.status === "SUSPENDED" && (
-                  <p className="muted">Paused after {p.failedRuns} failed runs. Resume it once the wallet has enough money.</p>
-                )}
-                <div className="actions">
-                  {p.status === "ACTIVE" && <button className="ghost" onClick={() => onChange(p.id, "pause")}>Pause</button>}
-                  {(p.status === "PAUSED" || p.status === "SUSPENDED") && (
-                    <button className="ghost" onClick={() => onChange(p.id, "resume")}>Resume</button>
-                  )}
-                  {(p.status === "ACTIVE" || p.status === "PAUSED" || p.status === "SUSPENDED") && (
-                    <button className="ghost danger" onClick={() => onChange(p.id, "cancel")}>Cancel plan</button>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
-      </div>
-    </>
+      <section aria-label="Configured plans" className="k-card k-table">
+        <div className="k-table-head">
+          <h2>Your recurring plans</h2>
+          <span className="k-label">
+            {summary.activeCount} active{summary.pausedCount > 0 ? `, ${summary.pausedCount} paused` : ""}
+          </span>
+        </div>
+        <div className="k-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Portfolio</th>
+                <th scope="col">Schedule</th>
+                <th scope="col" className="r">Amount</th>
+                <th scope="col" className="r">Status</th>
+                <th scope="col" className="r">
+                  <span className="k-sr">Actions</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((p) => {
+                const portfolio = portfolioOf(p.portfolioId);
+                const symbols = portfolio?.holdings.map((h) => h.symbol) ?? [];
+                const open = OPEN.includes(p.status);
+                return (
+                  <tr key={p.id}>
+                    <td>
+                      <strong>{portfolio?.name ?? `Portfolio ${p.portfolioId}`}</strong>
+                      {symbols.length > 0 && (
+                        <span className="k-sub inline">
+                          {symbols.slice(0, 3).join(", ")}
+                          {symbols.length > 3 ? ` +${symbols.length - 3}` : ""}
+                        </span>
+                      )}
+                    </td>
+                    <td className="k-sub">
+                      {p.frequency === "WEEKLY" ? `Every ${weekday(p.nextRun)}` : "Every month"}
+                      {open && <small>Next {when(p.nextRun)}</small>}
+                      {p.status === "SUSPENDED" && <small>Stopped after {p.failedRuns} failed runs. Add money, then resume.</small>}
+                    </td>
+                    <td className="r k-price">{naira(p.amount)}</td>
+                    <td className="r">
+                      <span className={`k-chip ${STATUS[p.status].chip}`}>{STATUS[p.status].label}</span>
+                    </td>
+                    <td className="r">
+                      <div className="k-row-actions">
+                        {p.status === "ACTIVE" && (
+                          <button type="button" className="k-btn soft small" onClick={() => onChange(p.id, "pause")}>
+                            Pause
+                          </button>
+                        )}
+                        {(p.status === "PAUSED" || p.status === "SUSPENDED") && (
+                          <button type="button" className="k-btn dark small" onClick={() => onChange(p.id, "resume")}>
+                            Resume
+                          </button>
+                        )}
+                        {open &&
+                          (confirming === p.id ? (
+                            <>
+                              <button type="button" className="k-btn danger small" onClick={() => onChange(p.id, "cancel")}>
+                                Confirm cancel
+                              </button>
+                              <button type="button" className="k-quiet" onClick={() => setConfirming(null)}>
+                                Keep
+                              </button>
+                            </>
+                          ) : (
+                            <button type="button" className="k-quiet" onClick={() => setConfirming(p.id)}>
+                              Cancel plan
+                            </button>
+                          ))}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+              {rows.length === 0 && (
+                <tr>
+                  <td colSpan={5} className="k-sub">
+                    No plans yet. Choose Create auto-invest plan to set up your first one.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
   );
 }
