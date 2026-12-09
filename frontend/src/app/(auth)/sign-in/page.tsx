@@ -1,15 +1,25 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
 import { Mascot } from "@/components/app/Mascot";
 import { useSession } from "@/components/Session";
 import { login, register } from "@/lib/api";
 
 export default function SignInPage() {
+  return (
+    <Suspense fallback={<div className="k-app k-auth" aria-busy="true" />}>
+      <SignIn />
+    </Suspense>
+  );
+}
+
+function SignIn() {
   const router = useRouter();
+  const params = useSearchParams();
   const { account, setAccount } = useSession();
-  const [mode, setMode] = useState<"sign-in" | "register">("sign-in");
+  // The landing page's "Get started" link opens the create-account tab.
+  const [mode, setMode] = useState<"sign-in" | "register">(params.get("mode") === "register" ? "register" : "sign-in");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
