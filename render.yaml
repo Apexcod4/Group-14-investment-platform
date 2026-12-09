@@ -1,0 +1,30 @@
+# Render Blueprint: the Spring Boot back end as a Docker web service.
+# Create it with  New > Blueprint  and pick this repository. Secrets marked sync: false are asked for in the dashboard.
+services:
+  - type: web
+    name: kernel-backend
+    runtime: docker
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: DB_URL            # jdbc:postgresql://HOST:5432/DATABASE?sslmode=require
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD    # 12 to 72 characters
+        sync: false
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: USD_NGN_RATE
+        value: "1500"
+      - key: AUTOMATION_ENABLED
+        value: "false"
+      - key: JAVA_TOOL_OPTIONS # the free plan has 512 MB of memory
+        value: "-XX:MaxRAMPercentage=70 -XX:+UseSerialGC"
