@@ -9,6 +9,15 @@ import { day, naira } from "@/lib/format";
 import { CLASS_LABEL, priceOf, signed } from "@/lib/markets";
 
 type Tab = "ALL" | Asset["assetClass"];
+type PhoneTab = "ALL" | "NG_STOCK" | "US" | "FIXED_INCOME";
+
+/** The phone design has four pills; "US" covers US stocks and US-listed ETFs together. */
+const PHONE_TABS: { key: PhoneTab; label: string }[] = [
+  { key: "ALL", label: "All" },
+  { key: "NG_STOCK", label: "NGX stocks" },
+  { key: "US", label: "US markets" },
+  { key: "FIXED_INCOME", label: "Bonds" },
+];
 
 const TABS: { key: Tab; label: string }[] = [
   { key: "ALL", label: "All" },
@@ -27,6 +36,7 @@ interface Data {
 export default function MarketsPage() {
   const [data, setData] = useState<Data | null>(null);
   const [tab, setTab] = useState<Tab>("ALL");
+  const [phoneTab, setPhoneTab] = useState<PhoneTab>("ALL");
   const [query, setQuery] = useState("");
 
   useEffect(() => {
@@ -64,13 +74,37 @@ export default function MarketsPage() {
     const down = moved.filter((m) => m.change.changePercent < 0).length;
     const dates = data.assets.map((a) => a.priceAsOf).filter((d): d is string => d !== null);
     const asOf = dates.length ? dates.reduce((a, b) => (a > b ? a : b)) : null;
-    return { rows, mover, moverIsNgx: mover?.asset.assetClass === "NG_STOCK", up, down, tracked: moved.length, asOf };
-  }, [data, tab, query]);
+    const phoneRows = data.assets
+      .filter((a) => phoneTab === "ALL" || (phoneTab === "US" ? a.assetClass === "US_STOCK" || a.assetClass === "ETF" : a.assetClass === phoneTab))
+      .filter((a) => q === "" || a.symbol.toLowerCase().includes(q) || a.name.toLowerCase().includes(q))
+      .map((a) => ({ asset: a, change: changeOf.get(a.symbol) }));
+    return { rows, phoneRows, mover, moverIsNgx: mover?.asset.assetClass === "NG_STOCK", up, down, tracked: moved.length, asOf };
+  }, [data, tab, phoneTab, query]);
 
   if (!data || !view) return <div className="k-dash" aria-busy="true" />;
 
   return (
     <div className="k-dash">
+      <section aria-label="Search and filter markets" className="k-mk-top">
+        <div className="k-search">
+          <Icon name="search" size={18} />
+          <input
+            type="search"
+            placeholder="Search NGX, US stocks, or bonds"
+            aria-label="Search assets"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </div>
+        <div className="k-pills" role="tablist" aria-label="Filter by market">
+          {PHONE_TABS.map((t) => (
+            <button key={t.key} type="button" role="tab" aria-selected={phoneTab === t.key} className={phoneTab === t.key ? "on" : ""} onClick={() => setPhoneTab(t.key)}>
+              {t.label}
+            </button>
+          ))}
+        </div>
+      </section>
+
       <section aria-label="Market highlights" className="k-kpis">
         <div className="k-card dark k-mover">
           <div className="k-mover-text">
@@ -94,7 +128,7 @@ export default function MarketsPage() {
           <Mascot variant="smile" />
         </div>
 
-        <div className="k-card k-breadth">
+        <div className="k-card k-breadth k-desk">
           <span className="k-label">Since the last close</span>
           <p className="k-big">
             {view.up} up, {view.down} down
@@ -102,14 +136,14 @@ export default function MarketsPage() {
           <span className="k-chip quiet">{view.tracked} of {data.assets.length} assets have price history</span>
         </div>
 
-        <div className="k-card lime k-fx">
+        <div className="k-card lime k-fx k-desk">
           <span className="k-label strong">USD to NGN</span>
           <p className="k-big">{data.usdNgn === null ? "Unavailable" : naira(data.usdNgn)}</p>
           <span className="k-label tight">Reference rate for dollar assets, not live</span>
         </div>
       </section>
 
-      <section aria-label="All market assets" className="k-card k-table">
+      <section aria-label="All market assets" className="k-card k-table k-desk">
         <div className="k-table-head">
           <div className="k-seg" role="tablist" aria-label="Filter by market">
             {TABS.map((t) => (
@@ -190,6 +224,35 @@ export default function MarketsPage() {
             </tbody>
           </table>
         </div>
+      </section>
+
+      <section aria-label="Market assets" className="k-card k-mk-list">
+        {view.phoneRows.map(({ asset: a, change }) => (
+          <Link key={a.id} href={`/markets/${a.symbol}`} className="k-mk-row">
+            <span className="k-tile">{a.symbol.slice(0, 2)}</span>
+            <span className="k-grow">
+              <strong>{a.symbol}</strong>
+              <small>
+                {a.name} · {CLASS_LABEL[a.assetClass]}
+              </small>
+            </span>
+            <span className="k-right">
+              <strong className="k-price">{priceOf(a)}</strong>
+              {change ? (
+                <span className={`k-chip ${change.changePercent >= 0 ? "gain" : "loss"}`}>{signed(change.changePercent)}</span>
+              ) : a.assetClass === "FIXED_INCOME" ? (
+                <span className="k-chip quiet">{(a.dividendYield * 100).toFixed(1)}% a year</span>
+              ) : (
+                <small>{a.priceAsOf === null ? "Sample value" : "No history yet"}</small>
+              )}
+            </span>
+          </Link>
+        ))}
+        {view.phoneRows.length === 0 && (
+          <p className="k-sub k-mk-empty">
+            {data.assets.length === 0 ? "The server isn't answering. Refresh in a moment." : "No asset matches that search."}
+          </p>
+        )}
       </section>
     </div>
   );
