@@ -691,3 +691,16 @@
   .k-app .k-mk-row .k-amt { font: 600 15px/20px var(--head); font-variant-numeric: tabular-nums; }
   .k-app .k-mk-row .k-amt.gain { color: var(--gain); }
 }
+
+/* Auto-invest on a phone */
+.k-app .k-plancards { display: none; }
+@media (max-width: 760px) {
+  .k-app .k-plancards { display: grid; gap: 0.75rem; }
+  .k-app .k-plancards > .k-label { margin: 0; }
+  .k-app .k-plancard { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 1rem; }
+  .k-app .k-plan-main { display: grid; gap: 0.125rem; min-width: 0; }
+  .k-app .k-plan-title { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; }
+  .k-app .k-plan-title strong { font: 600 15px/20px var(--head); letter-spacing: -0.01em; }
+  .k-app .k-plan-main small { color: var(--ink-muted); font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; }
+  .k-app .k-plan-actions { display: grid; justify-items: end; gap: 0.375rem; flex: none; }
+}

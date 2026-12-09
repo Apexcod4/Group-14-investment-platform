@@ -125,7 +125,7 @@ export default function PlansPage() {
           </button>
         </div>
 
-        <div className="k-card k-alloc">
+        <div className="k-card k-alloc k-desk">
           <div className="k-row">
             <h2>Schedule breakdown</h2>
             <span className="k-chip sage">Consistent investing</span>
@@ -201,7 +201,7 @@ export default function PlansPage() {
         </p>
       )}
 
-      <section aria-label="Configured plans" className="k-card k-table">
+      <section aria-label="Configured plans" className="k-card k-table k-desk">
         <div className="k-table-head">
           <h2>Your recurring plans</h2>
           <span className="k-label">
@@ -288,6 +288,63 @@ export default function PlansPage() {
             </tbody>
           </table>
         </div>
+      </section>
+
+      <section aria-label="Your plans" className="k-plancards">
+        <p className="k-label">
+          {summary.activeCount} active{summary.pausedCount > 0 ? `, ${summary.pausedCount} paused` : ""}
+        </p>
+        {rows.map((p) => {
+          const portfolio = portfolioOf(p.portfolioId);
+          const open = OPEN.includes(p.status);
+          return (
+            <div key={p.id} className="k-card k-plancard">
+              <div className="k-plan-main">
+                <div className="k-plan-title">
+                  <strong>{portfolio?.name ?? `Portfolio ${p.portfolioId}`}</strong>
+                  <span className={`k-chip ${STATUS[p.status].chip}`}>{STATUS[p.status].label}</span>
+                </div>
+                <small>
+                  {naira(p.amount).replace(".00", "")} / {p.frequency === "WEEKLY" ? `week · ${weekday(p.nextRun)}s` : "month"}
+                </small>
+                {open && <small>Next {when(p.nextRun)}</small>}
+                {p.status === "SUSPENDED" && <small>Stopped after {p.failedRuns} failed runs. Add money, then resume.</small>}
+              </div>
+              <div className="k-plan-actions">
+                {p.status === "ACTIVE" && (
+                  <button type="button" className="k-btn soft small" onClick={() => onChange(p.id, "pause")}>
+                    Pause
+                  </button>
+                )}
+                {(p.status === "PAUSED" || p.status === "SUSPENDED") && (
+                  <button type="button" className="k-btn dark small" onClick={() => onChange(p.id, "resume")}>
+                    Resume
+                  </button>
+                )}
+                {open &&
+                  (confirming === p.id ? (
+                    <>
+                      <button type="button" className="k-btn danger small" onClick={() => onChange(p.id, "cancel")}>
+                        Confirm cancel
+                      </button>
+                      <button type="button" className="k-quiet" onClick={() => setConfirming(null)}>
+                        Keep
+                      </button>
+                    </>
+                  ) : (
+                    <button type="button" className="k-quiet" onClick={() => setConfirming(p.id)}>
+                      Cancel plan
+                    </button>
+                  ))}
+              </div>
+            </div>
+          );
+        })}
+        {rows.length === 0 && (
+          <div className="k-card k-plancard">
+            <p className="k-sub body">No plans yet. Choose Create auto-invest plan to set up your first one.</p>
+          </div>
+        )}
       </section>
     </div>
   );
