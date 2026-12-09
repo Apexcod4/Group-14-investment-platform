@@ -35,7 +35,7 @@ import java.util.regex.Pattern;
  *   --only US|NG  fetch only one market
  *   --out FILE    output file (default src/main/resources/data/price-history.csv)
  *   --catalog F   asset list to read symbols from (default src/main/resources/data/sample-prices.csv)
- *   --fast        no pause between calls (only for testing against a local mock)
+*   --fast        no pause between calls (only for testing against a local mock)
  *
  * Existing rows in the output file are kept; new rows are merged in, so re-running is safe.
  * Check each provider's terms before you commit the output file to a public repository.
@@ -43,7 +43,7 @@ import java.util.regex.Pattern;
 public class FetchPrices {
 
     static final String AV_BASE = env("AV_BASE", "https://www.alphavantage.co");
-    static final String ITICK_BASE = env("ITICK_BASE", "https://api.itick.org");
+    static final String ITICK_BASE = env("ITICK_BASE", "https://api-free.itick.org");
     static final ZoneId LAGOS = ZoneId.of("Africa/Lagos");
     static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15)).build();
 
@@ -94,7 +94,7 @@ public class FetchPrices {
                 for (String[] a : assets) {
                     if (!a[1].equals("NG_STOCK")) continue;
                     fetchItick(a[0], itickToken, days, cutoff, rows, failed);
-                    pause(fast ? 0 : 2_000);
+                    pause(fast ? 0 : 13_000); // iTick free plan allows 5 calls a minute
                 }
             }
         }
