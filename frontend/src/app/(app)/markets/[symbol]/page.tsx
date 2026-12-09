@@ -110,10 +110,15 @@ export default function AssetDetailPage() {
                   {a.priceAsOf ? `Close, ${day(a.priceAsOf)}` : "Sample value"} / {a.name}
                 </span>
                 <p className="k-hero-value">{priceOf(a)}</p>
+                {!isBond && delta !== null && (
+                  <span className={`k-chip k-phone ${delta >= 0 ? "lime" : "loss"}`}>
+                    {signed(delta)} ({range})
+                  </span>
+                )}
               </div>
             </div>
             {!isBond && (
-              <div className="k-row left">
+              <div className="k-row left k-desk">
                 {delta !== null && (
                   <span className={`k-chip ${delta >= 0 ? "lime" : "loss"}`}>
                     {signed(delta)} ({range})
@@ -154,6 +159,29 @@ export default function AssetDetailPage() {
                   : "There are not enough closing prices to draw this chart yet."}
             </p>
           )}
+
+          {!isBond && (
+            <div className="k-seg dark k-phone" role="tablist" aria-label="Chart range">
+              {RANGES.map((r) => (
+                <button key={r.key} type="button" role="tab" aria-selected={range === r.key} className={range === r.key ? "on" : ""} onClick={() => setRange(r.key)}>
+                  {r.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section aria-label="Key figures" className="k-bento">
+          <div className="k-card">
+            <span className="k-label">Your holding</span>
+            <p className="k-title">{data.position ? naira(data.position.value) : "Not held"}</p>
+            <span className="k-label">{data.position ? `${Number(data.position.units.toFixed(4))} units` : `You don't hold ${a.symbol} yet`}</span>
+          </div>
+          <div className="k-card lime">
+            <span className="k-label strong">{isBond ? "Yield" : "Dividend yield"}</span>
+            <p className="k-title">{(a.dividendYield * 100).toFixed(2)}%</p>
+            <span className="k-label">a year</span>
+          </div>
         </section>
 
         <section aria-label={`About ${a.name}`} className="k-card">
@@ -166,16 +194,16 @@ export default function AssetDetailPage() {
       </div>
 
       <aside className="k-card k-position" aria-label="Your position">
-        <h2>Your position</h2>
+        <h2 className="k-desk">Your position</h2>
         {data.position ? (
-          <div className="k-row">
+          <div className="k-row k-desk">
             <span className="k-big">{naira(data.position.value)}</span>
             <span className="k-label">{Number(data.position.units.toFixed(4))} units</span>
           </div>
         ) : (
-          <p className="k-sub body">You don&apos;t hold {a.symbol} yet.</p>
+          <p className="k-sub body k-desk">You don&apos;t hold {a.symbol} yet.</p>
         )}
-        <div className="k-tiles two">
+        <div className="k-tiles two k-desk">
           <div>
             <span className="k-label">Since last close</span>
             <p className="k-title">{data.change ? signed(data.change.changePercent) : "No history"}</p>
@@ -186,10 +214,10 @@ export default function AssetDetailPage() {
           </div>
         </div>
         <Link href={`/invest?symbol=${a.symbol}`} className="k-btn dark wide">
-          Buy {a.symbol} (simulated)
+          Buy {a.symbol}
         </Link>
         <Link href="/plans" className="k-btn quiet-fill wide">
-          Set up auto-invest
+          Auto-invest
         </Link>
       </aside>
     </div>
