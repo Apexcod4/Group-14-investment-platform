@@ -214,3 +214,11 @@ export interface WalletTransaction {
 export const listTransactions = () => request<WalletTransaction[]>("/api/wallet/transactions");
 
 export const getFx = () => request<{ usdNgn: number }>("/api/fx");
+
+export interface PricePoint {
+  date: string;
+  close: number;
+}
+
+export const getHistory = (symbol: string, limit: number) =>
+  request<PricePoint[]>(`/api/assets/${encodeURIComponent(symbol)}/history?limit=${limit}`);

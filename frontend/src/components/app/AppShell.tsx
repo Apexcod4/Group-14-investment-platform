@@ -34,7 +34,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   if (!account) return <div className="k-app" aria-busy="true" />;
 
-  const title = NAV.find((n) => pathname.startsWith(n.href))?.label ?? "Kernel";
+  const detail = pathname.match(/^\/markets\/([^/]+)/);
+  const title = detail ? decodeURIComponent(detail[1]).toUpperCase() : NAV.find((n) => pathname.startsWith(n.href))?.label ?? "Kernel";
 
   return (
     <div className="k-app">
@@ -66,6 +67,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="k-body">
         <header className="k-top">
           <div className="k-top-title">
+            {detail && (
+              <Link href="/markets" className="k-back" aria-label="Back to Markets">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M19 12H5M12 19l-7-7 7-7" />
+                </svg>
+              </Link>
+            )}
             <h1>{title}</h1>
             <span className="k-badge" role="status">
               Simulated

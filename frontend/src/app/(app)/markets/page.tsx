@@ -157,7 +157,7 @@ export default function MarketsPage() {
               {view.rows.map(({ asset: a, change }) => (
                 <tr key={a.id}>
                   <td>
-                    <strong>{a.symbol}</strong> <span className="k-sub inline">{a.name}</span>
+                    <Link href={`/markets/${a.symbol}`} className="k-asset"><strong>{a.symbol}</strong></Link> <span className="k-sub inline">{a.name}</span>
                   </td>
                   <td className="k-sub">{CLASS_LABEL[a.assetClass]}</td>
                   <td className="r k-price">
