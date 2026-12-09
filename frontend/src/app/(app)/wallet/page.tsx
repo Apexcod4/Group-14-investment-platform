@@ -32,8 +32,6 @@ export default function WalletPage() {
   const [wallet, setWallet] = useState<Wallet | null | undefined>(undefined);
   const [transactions, setTransactions] = useState<WalletTransaction[]>([]);
   const [plans, setPlans] = useState<Plan[]>([]);
-  const [custom, setCustom] = useState(false);
-  const [amount, setAmount] = useState("10000");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -68,7 +66,6 @@ export default function WalletPage() {
     try {
       if (!wallet) await createWallet();
       await fundWallet(n);
-      setCustom(false);
       await refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not add money.");
@@ -114,9 +111,9 @@ export default function WalletPage() {
             </div>
           </div>
           <div className="k-actions">
-            <button type="button" className="k-btn sage" onClick={() => setCustom((c) => !c)} aria-expanded={custom}>
+            <Link href="/wallet/add" className="k-btn sage">
               Add money
-            </button>
+            </Link>
             <Link href="/invest" className="k-btn outline">
               Invest this cash
             </Link>
@@ -138,26 +135,6 @@ export default function WalletPage() {
               <p className={`k-mid-value ${left < 0 ? "loss" : ""}`}>{naira(Math.abs(left))}</p>
             </div>
           </div>
-          {custom ? (
-            <form
-              className="k-row left k-topups"
-              onSubmit={(e) => {
-                e.preventDefault();
-                void add(Number(amount));
-              }}
-            >
-              <label>
-                <span className="k-label">Amount in naira</span>
-                <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
-              </label>
-              <button type="submit" className="k-btn dark" disabled={busy}>
-                Add
-              </button>
-              <button type="button" className="k-quiet" onClick={() => setCustom(false)}>
-                Cancel
-              </button>
-            </form>
-          ) : (
             <div className="k-row k-topups">
               <span className="k-label">Quick practice top-up</span>
               <div className="k-row left">
@@ -168,7 +145,6 @@ export default function WalletPage() {
                 ))}
               </div>
             </div>
-          )}
           {error && (
             <p role="alert" className="k-error">
               {error}
