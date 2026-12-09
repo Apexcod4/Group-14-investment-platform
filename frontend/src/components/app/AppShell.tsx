@@ -117,7 +117,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <strong>{account.name}</strong>
               </span>
             )}
-            <h1 className={pathname === "/dashboard" ? "k-desk" : ""}>{title}</h1>
+            <h1 className={pathname === "/dashboard" ? "k-desk" : /^\/learn\/[^/]+/.test(pathname) ? "k-lessonh" : ""}>{title}</h1>
             <span className="k-badge" role="status">
               Simulated
             </span>

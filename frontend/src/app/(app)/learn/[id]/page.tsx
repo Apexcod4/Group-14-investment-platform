@@ -67,8 +67,27 @@ export default function LessonPage() {
 
   return (
     <div className="k-dash k-reader">
+      <section className="k-card dark k-lessonhero k-phone" aria-hidden="true">
+        <div className="k-row">
+          <div className="k-herotext">
+            <div className="k-row left">
+              <span className="k-chip sage">{lesson.category}</span>
+              <span className="k-label">{lesson.minutes} min read</span>
+              {isDone && <span className="k-chip gain">Done</span>}
+            </div>
+            <p className="k-herotitle">{lesson.title}</p>
+          </div>
+          <div className="k-mascot-box">
+            <Mascot variant="smile" />
+          </div>
+        </div>
+        <div className="k-meter">
+          <div style={{ width: `${percent}%` }} />
+        </div>
+      </section>
+
       <article className="k-card" aria-label={lesson.title}>
-        <div className="k-row left">
+        <div className="k-row left k-desk">
           <span className="k-chip sage">{lesson.category}</span>
           <span className="k-label">{lesson.minutes} min read</span>
           {isDone && <span className="k-chip gain">Done</span>}
@@ -93,7 +112,7 @@ export default function LessonPage() {
 
       <aside className="k-rail" aria-label="Your progress">
         <section className="k-card dark k-railcard">
-          <div className="k-row">
+          <div className="k-row k-desk">
             <div>
               <span className="k-label">
                 Guide {index + 1} of {lessons.length}
@@ -104,7 +123,7 @@ export default function LessonPage() {
               <Mascot variant="smile" />
             </div>
           </div>
-          <div>
+          <div className="k-desk">
             <div className="k-meter" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} aria-label="Guides finished">
               <div style={{ width: `${percent}%` }} />
             </div>
@@ -131,11 +150,12 @@ export default function LessonPage() {
         <section className="k-card k-railnext">
           {following ? (
             <>
-              <span className="k-label">Up next</span>
-              <h3 className="k-title">{following.title}</h3>
-              <p className="k-sub body">{following.summary}</p>
+              <span className="k-label k-desk">Up next</span>
+              <h3 className="k-title k-desk">{following.title}</h3>
+              <p className="k-sub body k-desk">{following.summary}</p>
               <Link href={`/learn/${following.id}`} className="k-btn quiet-fill wide">
-                Read next lesson
+                <span className="k-desk">Read next lesson</span>
+                <span className="k-pct">Next: {following.title}</span>
               </Link>
             </>
           ) : (
