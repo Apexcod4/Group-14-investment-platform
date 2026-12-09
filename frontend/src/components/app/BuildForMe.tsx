@@ -107,9 +107,9 @@ function Quiz({ onDone }: { onDone: (a: Awaited<ReturnType<typeof submitRisk>>) 
 
   return (
     <div className="k-invest">
-      <form onSubmit={onNext} className="k-card k-order" aria-label="Risk quiz">
+      <form onSubmit={onNext} className="k-card k-order k-quiz" aria-label="Risk quiz">
         <div className="k-field">
-          <div className="k-row">
+          <div className="k-row k-desk">
             <span className="k-chip sage">
               Question {step + 1} of {total}
             </span>
@@ -120,7 +120,18 @@ function Quiz({ onDone }: { onDone: (a: Awaited<ReturnType<typeof submitRisk>>) 
           </div>
         </div>
 
-        <h2 className="k-question">{q.text}</h2>
+        <h2 className="k-question k-desk">{q.text}</h2>
+        <div className="k-card dark k-qcard k-phone" aria-hidden="true">
+          <div>
+            <span className="k-chip sage">
+              Question {step + 1} of {total}
+            </span>
+            <p>{q.text}</p>
+          </div>
+          <div className="k-mascot-box">
+            <Mascot variant="smile" />
+          </div>
+        </div>
 
         <fieldset className="k-methods stack">
           <legend className="k-sr">{q.text}</legend>
@@ -158,7 +169,7 @@ function Quiz({ onDone }: { onDone: (a: Awaited<ReturnType<typeof submitRisk>>) 
         </div>
       </form>
 
-      <aside className="k-card dark k-preview" aria-label="Your risk profile so far">
+      <aside className="k-card dark k-preview k-desk" aria-label="Your risk profile so far">
         <div className="k-row">
           <div>
             <span className="k-chip lime">{lean ? PROFILE_LABEL[lean] : "Not started"}</span>

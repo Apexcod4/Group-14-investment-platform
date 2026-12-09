@@ -704,3 +704,16 @@
   .k-app .k-plan-main small { color: var(--ink-muted); font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; }
   .k-app .k-plan-actions { display: grid; justify-items: end; gap: 0.375rem; flex: none; }
 }
+
+/* Risk quiz on a phone */
+@media (max-width: 760px) {
+  .k-app .k-quiz { gap: 0.75rem; padding: 0; border: 0; background: transparent; box-shadow: none; }
+  .k-app .k-quiz .k-qcard { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 1.25rem; }
+  .k-app .k-quiz .k-qcard > div:first-child { display: grid; gap: 0.5rem; justify-items: start; min-width: 0; }
+  .k-app .k-quiz .k-qcard p { margin: 0; font: 700 22px/28px var(--head); letter-spacing: -0.03em; text-wrap: balance; }
+  .k-app .k-quiz .k-methods.stack button { padding: 1rem; border-radius: 20px; }
+  .k-app .k-quiz .k-methods.stack button.on { padding: calc(1rem - 1px); }
+  .k-app .k-quiz .k-sub { text-align: center; margin: 0; }
+  .k-app .k-quiz .k-quizbar { padding-top: 0; flex-wrap: nowrap; }
+  .k-app .k-quiz .k-quizbar .k-btn { padding: 0.875rem 1.25rem; border-radius: 14px; }
+}
