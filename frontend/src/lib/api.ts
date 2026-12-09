@@ -201,3 +201,14 @@ export interface Performance {
 }
 
 export const getPerformance = (portfolioId: number) => request<Performance>(`/api/portfolios/${portfolioId}/performance`);
+
+export interface WalletTransaction {
+  id: number;
+  type: "CREDIT" | "DEBIT";
+  amount: number;
+  reference: string;
+  status: string;
+  createdAt: string;
+}
+
+export const listTransactions = () => request<WalletTransaction[]>("/api/wallet/transactions");
