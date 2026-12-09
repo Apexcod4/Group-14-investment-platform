@@ -22,6 +22,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </Link>
           <nav aria-label="Main">
             <Link href="/">Assets</Link>
+            <Link href="/invest">Invest</Link>
             <Link href="/plans">Auto-invest plans</Link>
             <AccountNav />
           </nav>

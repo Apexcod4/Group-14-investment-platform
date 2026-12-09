@@ -127,3 +127,16 @@ button.danger:hover { background: #f6e6e3; }
 .narrow { max-width: 22rem; margin-top: 1.5rem; }
 nav button.ghost { padding: 0.2rem 0.6rem; }
 nav { align-items: center; }
+
+.quiz fieldset { border: 1px solid var(--line); padding: 0.75rem 1rem; margin: 0; }
+.quiz legend { font-weight: 600; padding: 0 0.4rem; }
+.choice { display: flex; gap: 0.6rem; align-items: baseline; font-weight: 400; padding: 0.2rem 0; }
+.choice input { margin: 0; }
+.walletcard { border: 1px solid var(--line); background: #fff; padding: 0.75rem 1rem; margin: 1rem 0; max-width: 32rem; }
+.walletcard p { margin: 0 0 0.5rem; }
+.inline { display: flex; gap: 0.75rem; align-items: end; flex-wrap: wrap; }
+.success { border-left: 4px solid var(--kernel); background: #e3efe8; padding: 0.75rem 1rem; margin: 1rem 0; }
+.options { display: grid; gap: 1.5rem; margin-top: 1rem; }
+.option { border: 1px solid var(--line); background: #fff; padding: 1rem 1.25rem; display: grid; gap: 0.75rem; }
+.option h3 { margin: 0; font: 650 1.2rem/1.2 var(--display); }
+.option p { margin: 0; }

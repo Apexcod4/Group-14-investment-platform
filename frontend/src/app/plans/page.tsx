@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSession } from "@/components/Session";
-import { changePlan, createPlan, getPlan, type Frequency, type Plan, type PlanStatus } from "@/lib/api";
+import { changePlan, createPlan, getPlan, listPortfolios, type Frequency, type Plan, type PlanStatus, type Portfolio } from "@/lib/api";
 import { naira, when } from "@/lib/format";
 import { validatePlan } from "@/lib/plan-rules";
 
@@ -56,7 +56,8 @@ function Plans({ storageKey }: { storageKey: string }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const [portfolioId, setPortfolioId] = useState("1");
+  const [portfolios, setPortfolios] = useState<Portfolio[]>([]);
+  const [portfolioId, setPortfolioId] = useState("");
   const [amount, setAmount] = useState("");
   const [frequency, setFrequency] = useState<Frequency>("WEEKLY");
   const [firstRun, setFirstRun] = useState("");
@@ -70,6 +71,10 @@ function Plans({ storageKey }: { storageKey: string }) {
 
   useEffect(() => {
     refresh();
+    listPortfolios().then((list) => {
+      setPortfolios(list);
+      setPortfolioId((current) => current || (list[0] ? String(list[0].id) : ""));
+    }, () => {});
   }, [refresh]);
 
   async function onCreate(e: React.FormEvent) {
@@ -135,12 +140,23 @@ function Plans({ storageKey }: { storageKey: string }) {
           </label>
 
           <label>
-            Portfolio number
-            <input type="number" min="1" required value={portfolioId} onChange={(e) => setPortfolioId(e.target.value)} />
-            <span className="hint">Must be one of your own portfolios.</span>
+            Portfolio
+            {portfolios.length === 0 ? (
+              <span className="hint">
+                You have no portfolio yet. <Link href="/invest">Build one first</Link>.
+              </span>
+            ) : (
+              <select required value={portfolioId} onChange={(e) => setPortfolioId(e.target.value)}>
+                {portfolios.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            )}
           </label>
 
-          <button type="submit" disabled={busy}>
+          <button type="submit" disabled={busy || portfolios.length === 0}>
             {busy ? "Creating…" : "Create plan"}
           </button>
         </form>

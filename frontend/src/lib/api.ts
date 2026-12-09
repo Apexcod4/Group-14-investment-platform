@@ -103,3 +103,74 @@ export const getPlan = (id: number) => request<Plan>(`/api/plans/${id}`);
 
 export const changePlan = (id: number, action: "pause" | "resume" | "cancel") =>
   request<Plan>(`/api/plans/${id}/${action}`, { method: "POST" });
+
+export interface QuizQuestion {
+  text: string;
+  options: string[];
+}
+
+export interface RecItem {
+  symbol: string;
+  name: string;
+  amount: number;
+  units: number;
+  risk: number;
+}
+
+export interface RecOption {
+  name: string;
+  total: number;
+  riskScore: number;
+  riskLevel: string;
+  reason: string;
+  items: RecItem[];
+}
+
+export interface Recommendation {
+  amount: number;
+  options: RecOption[];
+  notice: string;
+}
+
+export interface Holding {
+  symbol: string;
+  name: string;
+  currency: string;
+  units: number;
+  currentPrice: number;
+  averageCostNaira: number;
+  valueNaira: number;
+}
+
+export interface Portfolio {
+  id: number;
+  name: string;
+  invested: number;
+  value: number;
+  holdings: Holding[];
+}
+
+export interface Wallet {
+  id: number;
+  balance: number;
+  currency: string;
+}
+
+export const getQuestions = () => request<QuizQuestion[]>("/api/risk/questions");
+
+export const submitRisk = (answers: number[]) =>
+  request<Account>("/api/me/risk", { method: "POST", body: JSON.stringify({ answers }) });
+
+export const recommend = (amount: number, riskLimit?: number) =>
+  request<Recommendation>("/api/recommendations", { method: "POST", body: JSON.stringify({ amount, riskLimit }) });
+
+export const getWallet = () => request<Wallet>("/api/wallet");
+
+export const createWallet = () => request<Wallet>("/api/wallet/create", { method: "POST" });
+
+export const fundWallet = (amount: number) => request<unknown>(`/api/wallet/fund?amount=${amount}`, { method: "POST" });
+
+export const buyPortfolio = (name: string, items: { symbol: string; amount: number }[]) =>
+  request<Portfolio>("/api/portfolios", { method: "POST", body: JSON.stringify({ name, items }) });
+
+export const listPortfolios = () => request<Portfolio[]>("/api/portfolios");
