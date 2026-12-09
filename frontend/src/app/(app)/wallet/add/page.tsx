@@ -54,7 +54,7 @@ export default function AddMoneyPage() {
   return (
     <div className="k-invest">
       <form onSubmit={onAdd} className="k-card k-order" aria-labelledby="deposit-title">
-        <h2 id="deposit-title">Fund your simulated naira wallet</h2>
+        <h2 id="deposit-title" className="k-desk">Fund your simulated naira wallet</h2>
 
         <div className="k-field">
           <label htmlFor="deposit-amount" className="k-label">
@@ -113,16 +113,26 @@ export default function AddMoneyPage() {
 
       <aside className="k-card dark k-preview" aria-label="Deposit preview">
         <div className="k-row">
-          <span className="k-label">Deposit preview</span>
-          <span className="k-chip lime">Instant</span>
+          <span className="k-label">
+            <span className="k-desk">Deposit preview</span>
+            <span className="k-pct">Deposit amount</span>
+          </span>
+          <span className="k-chip lime k-desk">Instant</span>
         </div>
         <div className="k-row">
-          <p className="k-hero-value">+{naira(valid ? amt : 0)}</p>
+          <p className="k-hero-value">
+            <span className="k-desk">+</span>
+            {naira(valid ? amt : 0)}
+          </p>
           <div className="k-mascot-box">
             <Mascot variant="wallet" />
           </div>
         </div>
-        <dl className="k-lines">
+        <div className="k-newbal">
+          <span className="k-label">New wallet balance</span>
+          <strong>{naira(balance + (valid && !added ? amt : 0))}</strong>
+        </div>
+        <dl className="k-lines k-desk">
           <div>
             <dt className="k-label">Current balance</dt>
             <dd>{naira(balance)}</dd>

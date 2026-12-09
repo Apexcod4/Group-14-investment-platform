@@ -753,3 +753,11 @@
   .k-app .k-auth-form { gap: 1rem; padding: 1.25rem; }
   .k-app .k-auth-form form { gap: 0.875rem; }
 }
+
+/* Add money on a phone */
+.k-app .k-newbal { display: none; }
+@media (max-width: 760px) {
+  .k-app .k-newbal { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-top: 0.75rem; border-top: 1px solid rgb(255 255 255 / 0.15); font-variant-numeric: tabular-nums; }
+  .k-app .k-newbal .k-label { margin: 0; }
+  .k-app .k-newbal strong { color: var(--lime); font: 600 12px/16px var(--text); }
+}
