@@ -31,6 +31,8 @@ management:
         include: health,info
 
 kernel:
+  fx:
+    usd-ngn: ${USD_NGN_RATE:1500}        # naira per US dollar. 1500 is a placeholder: set USD_NGN_RATE to a current rate
   admin:
     email: ${ADMIN_EMAIL:}               # set both to create the first administrator on start-up
     password: ${ADMIN_PASSWORD:}         # 12 to 72 characters. There is no default.

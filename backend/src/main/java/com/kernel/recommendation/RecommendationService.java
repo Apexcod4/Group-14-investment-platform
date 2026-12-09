@@ -1,6 +1,7 @@
 package com.kernel.recommendation;
 
 import com.kernel.asset.Asset;
+import com.kernel.common.FxRates;
 import com.kernel.asset.AssetRepository;
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -22,13 +23,15 @@ public class RecommendationService {
     private final AssetRepository assets;
     private final AllocationStrategy strategy;
     private final ReasonProvider reasons;
+    private final FxRates fx;
     private final BigDecimal minAmount;
 
-    public RecommendationService(AssetRepository assets, AllocationStrategy strategy, ReasonProvider reasons,
+    public RecommendationService(AssetRepository assets, AllocationStrategy strategy, ReasonProvider reasons, FxRates fx,
                                  @Value("${kernel.recommendation.min-amount:1000}") BigDecimal minAmount) {
         this.assets = assets;
         this.strategy = strategy;
         this.reasons = reasons;
+        this.fx = fx;
         this.minAmount = minAmount;
     }
 
@@ -75,6 +78,6 @@ public class RecommendationService {
 
     private Candidate toCandidate(Asset a) {
         return new Candidate(a.getId(), a.getSymbol(), a.getName(), a.getRiskRating() * RISK_SCALE_FACTOR,
-                a.getLastPrice(), a.getDividendYield().multiply(BigDecimal.valueOf(100)), minAmount);
+                fx.toNaira(a.getCurrency(), a.getLastPrice()), a.getDividendYield().multiply(BigDecimal.valueOf(100)), minAmount);
     }
 }

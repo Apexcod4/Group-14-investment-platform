@@ -71,6 +71,12 @@ $env:KERNEL_AI_KEY="your-key-here"     (PowerShell)
 
 Never put a real key in a file that is committed.
 
+## Currencies
+
+Wallets, budgets and portfolios are in naira. US assets are priced in dollars and are converted to naira at one
+configured rate when recommending and buying: set `USD_NGN_RATE` (naira per US dollar) to a current rate. The default
+of 1500 is only a placeholder. The rate is not live data.
+
 ## Accounts and sign-in
 
 The account routes, the wallet (`/api/wallet`) and plans (`/api/plans`) need a session, and writes need the CSRF token.

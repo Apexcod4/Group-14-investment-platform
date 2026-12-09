@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 
 import com.kernel.asset.Asset;
 import com.kernel.asset.AssetRepository;
+import com.kernel.common.FxRates;
 import java.math.BigDecimal;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
@@ -33,7 +34,7 @@ class RecommendationServiceTest {
         when(assets.findAll()).thenReturn(List.of(
                 asset("SAFE", 1, "0.10", "1"), asset("MIDDLE", 3, "0.05", "100"), asset("RISKY", 5, "0.02", "50"),
                 asset("BROKEN", 3, "0.05", "0")));
-        service = new RecommendationService(assets, new BandAllocationStrategy(), reasons, new BigDecimal("1000"));
+        service = new RecommendationService(assets, new BandAllocationStrategy(), reasons, new FxRates(new BigDecimal("1500")), new BigDecimal("1000"));
     }
 
     @Test
@@ -112,5 +113,19 @@ class RecommendationServiceTest {
         assertThatThrownBy(() -> service.recommend(new BigDecimal("50000"), 0)).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> service.recommend(new BigDecimal("50000"), 11)).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> service.recommend(new BigDecimal("50000"), 1)).isInstanceOf(IllegalArgumentException.class); // lowest asset is 2
+    }
+
+    @Test
+    void dollarAssetsAreConvertedToNairaBeforeUnitsAreWorkedOut() {
+        when(reasons.isConfigured()).thenReturn(false);
+        when(assets.findAll()).thenReturn(List.of(
+                new Asset("USTK", "US stock", "US_STOCK", "Tech", "NASDAQ", "USD",
+                        new BigDecimal("200"), new BigDecimal("0.01"), 3)));
+
+        List<RecommendationOption> options = service.recommend(new BigDecimal("300000"));
+
+        RecommendedItem item = options.get(0).items().get(0);
+        assertThat(item.candidate().price()).isEqualByComparingTo("300000"); // 200 USD x 1500
+        assertThat(item.units()).isEqualByComparingTo("1");                  // 300000 naira buys one share
     }
 }

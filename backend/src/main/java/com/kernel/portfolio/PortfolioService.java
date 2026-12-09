@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.kernel.asset.Asset;
 import com.kernel.asset.AssetRepository;
+import com.kernel.common.FxRates;
 import com.kernel.wallet.WalletService;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -17,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 /**
+ * Everything is in naira: the wallet pays naira, and US assets are converted at the configured rate.
  * Creates a portfolio by paying for it from the member's wallet (simulated trading). The server works
  * out the units itself from current asset prices; it never trusts a price or a unit count from the client.
  */
@@ -27,8 +29,9 @@ public class PortfolioService {
 
     public record Item(String symbol, BigDecimal amount) {}
 
+    /** currency and currentPrice are the asset's own; averageCostNaira and valueNaira are in naira. */
     public record HoldingView(String symbol, String name, String currency, BigDecimal units,
-                              BigDecimal averageCost, BigDecimal currentPrice, BigDecimal value) {}
+                              BigDecimal currentPrice, BigDecimal averageCostNaira, BigDecimal valueNaira) {}
 
     public record PortfolioView(Long id, String name, BigDecimal invested, BigDecimal value,
                                 List<HoldingView> holdings) {}
@@ -37,14 +40,16 @@ public class PortfolioService {
     private final HoldingRepository holdings;
     private final AssetRepository assets;
     private final WalletService wallet;
+    private final FxRates fx;
     private final ObjectMapper json;
 
     public PortfolioService(PortfolioRepository portfolios, HoldingRepository holdings, AssetRepository assets,
-                            WalletService wallet, ObjectMapper json) {
+                            WalletService wallet, FxRates fx, ObjectMapper json) {
         this.portfolios = portfolios;
         this.holdings = holdings;
         this.assets = assets;
         this.wallet = wallet;
+        this.fx = fx;
         this.json = json;
     }
 
@@ -96,8 +101,9 @@ public class PortfolioService {
         Portfolio portfolio = portfolios.save(new Portfolio(userId, name.strip(), weightsJson));
         bySymbol.forEach((symbol, amount) -> {
             Asset asset = found.get(symbol);
+            BigDecimal priceNaira = fx.toNaira(asset.getCurrency(), asset.getLastPrice());
             holdings.save(new Holding(portfolio.getId(), asset.getId(),
-                    amount.divide(asset.getLastPrice(), 6, RoundingMode.DOWN), asset.getLastPrice()));
+                    amount.divide(priceNaira, 6, RoundingMode.DOWN), priceNaira));
         });
         return view(portfolio);
     }
@@ -121,11 +127,11 @@ public class PortfolioService {
         List<HoldingView> rows = new java.util.ArrayList<>();
         for (Holding h : holdings.findByPortfolioId(portfolio.getId())) {
             Asset a = byId.get(h.getAssetId());
-            BigDecimal now = h.getUnits().multiply(a.getLastPrice()).setScale(2, RoundingMode.HALF_UP);
+            BigDecimal now = h.getUnits().multiply(fx.toNaira(a.getCurrency(), a.getLastPrice())).setScale(2, RoundingMode.HALF_UP);
             invested = invested.add(h.getUnits().multiply(h.getAverageCost()).setScale(2, RoundingMode.HALF_UP));
             value = value.add(now);
             rows.add(new HoldingView(a.getSymbol(), a.getName(), a.getCurrency(), h.getUnits(),
-                    h.getAverageCost(), a.getLastPrice(), now));
+                    a.getLastPrice(), h.getAverageCost(), now));
         }
         return new PortfolioView(portfolio.getId(), portfolio.getName(), invested, value, rows);
     }
