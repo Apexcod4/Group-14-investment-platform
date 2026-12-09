@@ -453,3 +453,20 @@
   .k-app .k-progress, .k-app .k-upnext { grid-column: span 12; }
   .k-app .k-lessons { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Risk quiz */
+.k-app .k-meter.light { background: var(--card-subtle); height: 0.625rem; }
+.k-app .k-question { margin: 0; font: 700 26px/32px var(--head); letter-spacing: -0.03em; text-wrap: balance; }
+.k-app .k-methods.stack > div { grid-template-columns: minmax(0, 1fr); }
+.k-app .k-methods.stack button { padding: 1rem; }
+.k-app .k-methods.stack button strong { font: 600 15px/20px var(--head); }
+.k-app .k-quizbar { gap: 1rem; padding-top: 0.5rem; }
+.k-app .k-btn.grow { flex: 1; justify-content: center; padding: 0.75rem 1.25rem; font-size: 13px; }
+.k-app .k-quizbar .k-btn { padding: 0.75rem 1.25rem; font-size: 13px; }
+.k-app .k-quizbar .k-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.k-app .k-preview-title { margin: 0.5rem 0 0; font: 700 18px/24px var(--head); letter-spacing: -0.02em; }
+.k-app .k-bands { display: flex; gap: 0.25rem; height: 0.875rem; }
+.k-app .k-bands div { flex: 1; border-radius: 99px; background: rgb(255 255 255 / 0.18); }
+.k-app .k-bands div.on { background: var(--lime); }
+.k-app .k-here dt, .k-app .k-here dd { color: #fff; font-weight: 600; }
+.k-app .k-methods button.on:hover:not(:disabled) { background: #dce8d9; color: var(--ink); }

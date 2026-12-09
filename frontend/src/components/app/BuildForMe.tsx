@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { Mascot } from "@/components/app/Mascot";
 import { useSession } from "@/components/Session";
 import {
   buyPortfolio, createWallet, fundWallet, getQuestions, getWallet, recommend, submitRisk,
@@ -22,7 +23,9 @@ export function BuildForMe() {
 
   return (
     <>
-      <p className="lede">Answer five questions, say what you can invest, and Kernel suggests portfolios with the reasons behind them.</p>
+      {profile !== null && !retaking && (
+        <p className="lede">Say what you can invest, and Kernel suggests portfolios with the reasons behind them.</p>
+      )}
 
       {profile === null || retaking ? (
         <Quiz
@@ -46,9 +49,20 @@ export function BuildForMe() {
   );
 }
 
+/** The same cut-offs the server uses on a score out of 15, applied to a score scaled up from the answers so far. */
+function leaning(answers: (number | undefined)[]): keyof typeof RISK_LIMIT | null {
+  const given = answers.filter((a): a is number => a !== undefined);
+  if (given.length === 0) return null;
+  const scaled = (given.reduce((s, a) => s + a, 0) / given.length) * 5;
+  return scaled <= 5 ? "CONSERVATIVE" : scaled <= 10 ? "MODERATE" : "GROWTH";
+}
+
+const PROFILES = ["CONSERVATIVE", "MODERATE", "GROWTH"] as const;
+
 function Quiz({ onDone }: { onDone: (a: Awaited<ReturnType<typeof submitRisk>>) => void }) {
   const [questions, setQuestions] = useState<QuizQuestion[]>([]);
-  const [answers, setAnswers] = useState<number[]>([]);
+  const [answers, setAnswers] = useState<(number | undefined)[]>([]);
+  const [step, setStep] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -56,44 +70,125 @@ function Quiz({ onDone }: { onDone: (a: Awaited<ReturnType<typeof submitRisk>>) 
     getQuestions().then(setQuestions, (e) => setError(message(e, "Couldn't load the questions.")));
   }, []);
 
-  async function onSubmit(e: React.FormEvent) {
-    e.preventDefault();
+  const total = questions.length;
+  const q = questions[step];
+  const last = step === total - 1;
+  const chosen = answers[step];
+  const lean = leaning(answers);
+
+  async function submit() {
     setBusy(true);
     setError(null);
     try {
-      onDone(await submitRisk(answers));
+      onDone(await submitRisk(answers as number[]));
     } catch (err) {
       setError(message(err, "Couldn't save your answers."));
-    } finally {
       setBusy(false);
     }
   }
 
-  const complete = questions.length > 0 && answers.filter((a) => a !== undefined).length === questions.length;
+  function onNext(e: React.FormEvent) {
+    e.preventDefault();
+    if (chosen === undefined || busy) return;
+    if (last) void submit();
+    else setStep(step + 1);
+  }
+
+  if (!q) {
+    return error ? (
+      <p role="alert" className="k-error banner">
+        {error}
+      </p>
+    ) : (
+      <div className="k-invest" aria-busy="true" />
+    );
+  }
+
+  const percent = Math.round(((step + 1) / total) * 100);
 
   return (
-    <form onSubmit={onSubmit} className="form quiz" aria-label="Risk quiz">
-      <h2>Your comfort with risk</h2>
-      {questions.map((q, i) => (
-        <fieldset key={q.text}>
-          <legend>{q.text}</legend>
-          {q.options.map((o, v) => (
-            <label key={o} className="choice">
-              <input
-                type="radio"
-                name={`q${i}`}
-                checked={answers[i] === v}
-                onChange={() => setAnswers((prev) => { const next = [...prev]; next[i] = v; return next; })}
-              />
-              {o}
-            </label>
-          ))}
+    <div className="k-invest">
+      <form onSubmit={onNext} className="k-card k-order" aria-label="Risk quiz">
+        <div className="k-field">
+          <div className="k-row">
+            <span className="k-chip sage">
+              Question {step + 1} of {total}
+            </span>
+            <span className="k-label">{percent}% complete</span>
+          </div>
+          <div className="k-meter light" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} aria-label="Quiz progress">
+            <div style={{ width: `${percent}%` }} />
+          </div>
+        </div>
+
+        <h2 className="k-question">{q.text}</h2>
+
+        <fieldset className="k-methods stack">
+          <legend className="k-sr">{q.text}</legend>
+          <div role="radiogroup" aria-label={q.text}>
+            {q.options.map((o, v) => (
+              <button
+                key={o}
+                type="button"
+                role="radio"
+                aria-checked={chosen === v}
+                className={chosen === v ? "on" : ""}
+                onClick={() => setAnswers((prev) => { const next = [...prev]; next[step] = v; return next; })}
+              >
+                <strong>{o}</strong>
+                <i aria-hidden="true">{chosen === v ? "✓" : ""}</i>
+              </button>
+            ))}
+          </div>
         </fieldset>
-      ))}
-      <p className="hint">This quiz is a rough, educational starting point. It is not financial advice.</p>
-      {error && <p className="notice" role="alert">{error}</p>}
-      <button type="submit" disabled={busy || !complete}>{busy ? "Saving…" : "See my risk profile"}</button>
-    </form>
+
+        <p className="k-sub">This quiz is a rough, educational starting point. It is not financial advice.</p>
+        {error && (
+          <p role="alert" className="k-error banner">
+            {error}
+          </p>
+        )}
+
+        <div className="k-row k-quizbar">
+          <button type="button" className="k-btn quiet-fill" disabled={step === 0 || busy} onClick={() => setStep(step - 1)}>
+            Back
+          </button>
+          <button type="submit" className="k-btn dark grow" disabled={chosen === undefined || busy}>
+            {busy ? "Saving" : last ? "See my risk profile" : "Next question"}
+          </button>
+        </div>
+      </form>
+
+      <aside className="k-card dark k-preview" aria-label="Your risk profile so far">
+        <div className="k-row">
+          <div>
+            <span className="k-chip lime">{lean ? PROFILE_LABEL[lean] : "Not started"}</span>
+            <h2 className="k-preview-title">Your risk profile so far</h2>
+          </div>
+          <div className="k-mascot-box">
+            <Mascot variant="smile" />
+          </div>
+        </div>
+        <p className="k-label">
+          {lean
+            ? "This leans on the answers you have given. The final result is worked out after the last question."
+            : "Answer the first question to see where you are leaning."}
+        </p>
+        <div className="k-bands" aria-hidden="true">
+          {PROFILES.map((k) => (
+            <div key={k} className={lean === k ? "on" : ""} />
+          ))}
+        </div>
+        <dl className="k-lines">
+          {PROFILES.map((k) => (
+            <div key={k} className={lean === k ? "k-here" : ""}>
+              <dt className="k-label">{PROFILE_LABEL[k]}</dt>
+              <dd>Assets up to risk {RISK_LIMIT[k]} of 10</dd>
+            </div>
+          ))}
+        </dl>
+      </aside>
+    </div>
   );
 }
 
