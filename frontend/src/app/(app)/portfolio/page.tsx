@@ -213,7 +213,7 @@ export default function PortfolioPage() {
                       )}
                     </td>
                     <td className="r">
-                      <Link href="/invest" className="k-btn dark small">
+                      <Link href={`/invest?symbol=${r.symbol}`} className="k-btn dark small">
                         Buy more
                       </Link>
                     </td>

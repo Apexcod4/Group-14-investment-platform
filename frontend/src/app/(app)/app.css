@@ -327,3 +327,23 @@
 .k-app .k-table td small { display: block; color: var(--ink-muted); font-size: 11px; line-height: 14px; }
 @media (max-width: 1100px) { .k-app .k-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 760px) { .k-app .k-fields { grid-template-columns: 1fr; } }
+
+/* Invest screen */
+.k-app .k-invest { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 1.5rem; align-items: start; }
+.k-app .k-order { grid-column: span 7; display: grid; gap: 1.25rem; padding: 1.5rem; }
+.k-app .k-preview { grid-column: span 5; display: grid; gap: 1rem; padding: 1.5rem; }
+.k-app .k-order label, .k-app .k-field { display: grid; gap: 0.375rem; font-weight: 400; }
+.k-app .k-order select, .k-app .k-order input { width: 100%; padding: 0.75rem 1rem; border: 1px solid var(--line); border-radius: 14px; background: var(--canvas); color: var(--ink); font: 400 14px/20px var(--text); }
+.k-app .k-order input.k-amount { font: 700 18px/24px var(--head); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.k-app .k-chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.625rem; padding-top: 0.25rem; }
+.k-app .k-chips button { padding: 0.5rem; border: 0; border-radius: 14px; background: var(--card-subtle); color: var(--ink); font: 500 12px/16px var(--text); font-variant-numeric: tabular-nums; cursor: pointer; }
+.k-app .k-chips button:hover:not(.on) { background: #dce8d9; }
+.k-app .k-chips button.on { background: var(--obsidian); color: #fff; }
+.k-app .k-success { padding: 1rem; border-radius: 14px; background: var(--gain-bg); color: var(--gain); }
+.k-app .k-success .k-link { color: var(--gain); }
+.k-app .k-lines { display: grid; gap: 0.625rem; margin: 0; padding-top: 0.75rem; border-top: 1px solid rgb(255 255 255 / 0.15); }
+.k-app .k-lines > div { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.k-app .k-lines dt, .k-app .k-lines dd { margin: 0; }
+.k-app .k-lines dd { font: 500 12px/16px var(--text); font-variant-numeric: tabular-nums; }
+.k-app .k-lines dd.k-accent { color: var(--lime); font: 600 15px/20px var(--head); }
+@media (max-width: 1100px) { .k-app .k-order, .k-app .k-preview { grid-column: span 12; } }

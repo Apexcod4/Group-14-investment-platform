@@ -242,7 +242,7 @@ export default function DashboardPage() {
             <div>
               <span className="k-label">Risk profile</span>
               <p className="k-mid-value">{account.riskProfile ? labelCase(account.riskProfile) : "Not set yet"}</p>
-              <Link href="/invest" className="k-accent-link">
+              <Link href="/invest?tab=build" className="k-accent-link">
                 {account.riskProfile ? "Retake the quiz" : "Take the risk quiz"}
               </Link>
             </div>
@@ -322,7 +322,7 @@ export default function DashboardPage() {
                     )}
                   </td>
                   <td className="r">
-                    <Link href="/invest" className="k-btn dark small">
+                    <Link href={`/invest?symbol=${a.symbol}`} className="k-btn dark small">
                       Buy
                     </Link>
                   </td>

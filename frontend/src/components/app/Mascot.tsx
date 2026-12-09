@@ -1,12 +1,28 @@
-/** Kern, the seed mascot. The portfolio variant holds a small pie chart the wallet variant a wallet and the clock variant a clock. */
-export function Mascot({ variant = "smile" }: { variant?: "smile" | "pie" | "wallet" | "clock" }) {
+/** Kern, the seed mascot. The portfolio variant holds a small pie chart the wallet variant a wallet the clock variant a clock and the pot variant a seedling. */
+export function Mascot({ variant = "smile" }: { variant?: "smile" | "pie" | "wallet" | "clock" | "pot" }) {
   return (
     <svg className="k-mascot" viewBox="0 0 64 64" fill="none" aria-hidden="true">
       <path d="M32 14 C32 9, 34 7, 36 6" stroke="#94c291" strokeWidth="2.5" strokeLinecap="round" />
       <path d="M35 7 C40 4, 46 6, 45 11 C41 13, 36 11, 35 7 Z" fill="#94c291" stroke="#111312" strokeWidth="2" strokeLinejoin="round" />
       <path d="M32 14 C22 14, 17 26, 17 37 C17 48, 23 53, 32 53 C41 53, 47 48, 47 37 C47 26, 42 14, 32 14 Z" fill="#f5c52b" stroke="#111312" strokeWidth="2.5" />
       <path d="M23 24 C21 28, 21 33, 21 36" stroke="#ffffff" strokeOpacity="0.55" strokeWidth="2" strokeLinecap="round" />
-      {variant === "clock" ? (
+      {variant === "pot" ? (
+        <>
+          <path d="M24 28 L29 30" stroke="#111312" strokeWidth="2" strokeLinecap="round" />
+          <path d="M40 28 L35 30" stroke="#111312" strokeWidth="2" strokeLinecap="round" />
+          <circle cx="27" cy="33" r="1.8" fill="#111312" />
+          <circle cx="37" cy="33" r="1.8" fill="#111312" />
+          <path d="M29 38 C30.5 40, 33.5 40, 35 38" stroke="#111312" strokeWidth="2" strokeLinecap="round" />
+          <path d="M17 36 C13 38, 12 42, 14 45" stroke="#f5c52b" strokeWidth="3.5" strokeLinecap="round" />
+          <path d="M17 36 C13 38, 12 42, 14 45" stroke="#111312" strokeWidth="2" strokeLinecap="round" />
+          <path d="M47 36 C51 38, 52 42, 50 45" stroke="#f5c52b" strokeWidth="3.5" strokeLinecap="round" />
+          <path d="M47 36 C51 38, 52 42, 50 45" stroke="#111312" strokeWidth="2" strokeLinecap="round" />
+          <path d="M46 38 H56 L54 48 H48 Z" fill="#d98a5f" stroke="#111312" strokeWidth="2" strokeLinejoin="round" />
+          <path d="M51 38 V31" stroke="#0a7a4b" strokeWidth="2" strokeLinecap="round" />
+          <path d="M51 33 C48 30, 46 31, 48 34 Z" fill="#94c291" stroke="#111312" strokeWidth="1.5" />
+          <path d="M51 32 C54 29, 57 30, 54 33 Z" fill="#94c291" stroke="#111312" strokeWidth="1.5" />
+        </>
+      ) : variant === "clock" ? (
         <>
           <circle cx="27" cy="32" r="2" fill="#111312" />
           <circle cx="37" cy="32" r="2" fill="#111312" />

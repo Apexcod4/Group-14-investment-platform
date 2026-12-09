@@ -58,7 +58,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <span className="k-tag">Risk check</span>
             <p className="k-promo-title">Tune your asset mix</p>
             <p>A few quick questions to match your timeline.</p>
-            <Link href="/invest">Take the risk quiz</Link>
+            <Link href="/invest?tab=build">Take the risk quiz</Link>
           </div>
         )}
       </aside>

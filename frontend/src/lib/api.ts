@@ -212,3 +212,5 @@ export interface WalletTransaction {
 }
 
 export const listTransactions = () => request<WalletTransaction[]>("/api/wallet/transactions");
+
+export const getFx = () => request<{ usdNgn: number }>("/api/fx");
