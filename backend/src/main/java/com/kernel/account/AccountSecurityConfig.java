@@ -31,7 +31,7 @@ public class AccountSecurityConfig {
             antMatcher("/api/me/**"),
             antMatcher("/api/me"),
             antMatcher("/api/risk/**"),
-            antMatcher("/api/lessons"),
+            antMatcher("/api/lessons/**"),
             antMatcher("/api/admin/**"),
             antMatcher("/api/wallet/**"),
             antMatcher("/api/plans/**"),

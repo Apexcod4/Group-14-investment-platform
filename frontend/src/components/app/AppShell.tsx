@@ -13,6 +13,7 @@ const NAV = [
   { href: "/portfolio", label: "Portfolio", icon: "pie" },
   { href: "/wallet", label: "Wallet", icon: "wallet" },
   { href: "/plans", label: "Auto-invest", icon: "repeat" },
+  { href: "/learn", label: "Learn", icon: "book" },
 ] as const;
 
 const initials = (name: string) =>
@@ -35,9 +36,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   if (!account) return <div className="k-app" aria-busy="true" />;
 
   const detail = pathname.match(/^\/markets\/([^/]+)/);
-  const addMoney = pathname === "/wallet/add";
-  const backHref = addMoney ? "/wallet" : "/markets";
-  const title = addMoney ? "Add money" : detail ? decodeURIComponent(detail[1]).toUpperCase() : NAV.find((n) => pathname.startsWith(n.href))?.label ?? "Kernel";
+  // Pages one level down get a back arrow to where they came from.
+  const back = pathname === "/wallet/add"
+    ? { href: "/wallet", label: "Wallet" }
+    : detail
+      ? { href: "/markets", label: "Markets" }
+      : /^\/learn\/[^/]+/.test(pathname)
+        ? { href: "/learn", label: "Learn" }
+        : null;
+  const title =
+    pathname === "/wallet/add"
+      ? "Add money"
+      : detail
+        ? decodeURIComponent(detail[1]).toUpperCase()
+        : NAV.find((n) => pathname.startsWith(n.href))?.label ?? "Kernel";
 
   return (
     <div className="k-app">
@@ -69,8 +81,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="k-body">
         <header className="k-top">
           <div className="k-top-title">
-            {(detail || addMoney) && (
-              <Link href={backHref} className="k-back" aria-label={addMoney ? "Back to Wallet" : "Back to Markets"}>
+            {back && (
+              <Link href={back.href} className="k-back" aria-label={`Back to ${back.label}`}>
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d="M19 12H5M12 19l-7-7 7-7" />
                 </svg>

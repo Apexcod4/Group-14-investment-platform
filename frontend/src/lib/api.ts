@@ -222,3 +222,19 @@ export interface PricePoint {
 
 export const getHistory = (symbol: string, limit: number) =>
   request<PricePoint[]>(`/api/assets/${encodeURIComponent(symbol)}/history?limit=${limit}`);
+
+export interface Lesson {
+  id: number;
+  title: string;
+  category: string;
+  summary: string;
+  content: string;
+  minutes: number;
+}
+
+export const listLessons = () => request<Lesson[]>("/api/lessons");
+
+/** The ids of the lessons this member has finished. */
+export const listCompletedLessons = () => request<number[]>("/api/lessons/completed");
+
+export const completeLesson = (id: number) => request<number[]>(`/api/lessons/${id}/complete`, { method: "POST" });

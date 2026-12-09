@@ -52,6 +52,7 @@ Tests run on an in-memory H2 database (profile `test`), so no PostgreSQL is need
 | `GET /api/auth/csrf`, `POST /api/auth/register\|login\|logout` | sign-up and sign-in. Send the CSRF token in the named header on every write to an account route |
 | `GET /api/me`, `PUT /api/me/profile`, `PUT /api/me/goals`, `POST /api/me/risk` | the signed-in member's profile, goals and risk quiz (`GET /api/risk/questions`) |
 | `GET /api/lessons`, `/api/admin/users`, `/api/admin/lessons` | learning hub, and administrator tools (ADMIN only) |
+| `GET /api/lessons/completed`, `POST /api/lessons/{id}/complete` | which lessons the signed-in member has finished; marking one done is safe to repeat |
 | `POST /api/wallet/create` | create a wallet |
 | `POST /api/wallet/fund?amount=5000` | add money (minimum 100). Send the same `reference` to retry safely |
 | `GET /api/wallet`, `GET /api/wallet/transactions` | balance and history |

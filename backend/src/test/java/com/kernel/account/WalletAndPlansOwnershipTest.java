@@ -94,4 +94,25 @@ class WalletAndPlansOwnershipTest {
                 .andExpect(jsonPath("$[0].portfolioId").value(adaPortfolio.intValue()));
         mvc.perform(get("/api/plans").session(bola)).andExpect(jsonPath("$.length()").value(0));
     }
+
+    @Test
+    void lessonProgressIsEachMembersOwnAndSafeToRepeat() throws Exception {
+        mvc.perform(get("/api/lessons/completed")).andExpect(status().isUnauthorized());
+
+        var ada = register("learn-a@example.com");
+        var bola = register("learn-b@example.com");
+        Long lesson = jdbc.queryForObject("select min(id) from lessons where published = true", Long.class);
+
+        mvc.perform(post("/api/lessons/" + lesson + "/complete").with(csrf())).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/lessons/completed").session(ada)).andExpect(jsonPath("$.length()").value(0));
+
+        mvc.perform(post("/api/lessons/" + lesson + "/complete").session(ada).with(csrf()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1));
+        mvc.perform(post("/api/lessons/" + lesson + "/complete").session(ada).with(csrf()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1));
+
+        mvc.perform(get("/api/lessons/completed").session(ada)).andExpect(jsonPath("$[0]").value(lesson.intValue()));
+        mvc.perform(get("/api/lessons/completed").session(bola)).andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(post("/api/lessons/999999/complete").session(ada).with(csrf())).andExpect(status().isNotFound());
+    }
 }

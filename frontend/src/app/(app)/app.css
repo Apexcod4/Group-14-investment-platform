@@ -428,3 +428,28 @@
   .k-app.k-auth { padding: 1rem; }
   .k-app .k-auth-main { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Learn */
+.k-app .k-progress { grid-column: span 5; display: grid; gap: 1rem; align-content: space-between; padding: 1.5rem; }
+.k-app .k-progress h2 { margin: 0; font: 700 18px/24px var(--head); letter-spacing: -0.02em; }
+.k-app .k-progress .k-gap { margin: 0.25rem 0 0; }
+.k-app .k-meter { width: 100%; height: 0.75rem; overflow: hidden; border-radius: 99px; background: rgb(255 255 255 / 0.15); }
+.k-app .k-meter div { height: 100%; border-radius: 99px; background: var(--lime); }
+.k-app .k-upnext { grid-column: span 7; display: grid; gap: 1rem; align-content: space-between; padding: 1.5rem; background: #dce8d9; }
+.k-app .k-upnext .k-sub.body { margin-top: 0.25rem; }
+.k-app .k-upnext-title { margin: 0; font: 700 26px/32px var(--head); letter-spacing: -0.03em; }
+.k-app .k-chip.dark { background: var(--obsidian); color: #fff; }
+.k-app .k-lessons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
+.k-app .k-lesson { display: grid; gap: 0.75rem; align-content: space-between; }
+.k-app .k-lesson .k-title, .k-app .k-lesson .k-sub { margin: 0; }
+.k-app .k-reader { max-width: 48rem; }
+.k-app .k-reader article { display: grid; gap: 1rem; padding: 1.5rem; }
+.k-app .k-prose { display: grid; gap: 1rem; font-size: 15px; line-height: 24px; max-width: 65ch; }
+.k-app .k-prose p { margin: 0; }
+.k-app .k-reader-actions { flex-wrap: wrap; padding-top: 0.5rem; border-top: 1px solid var(--line); }
+.k-app .k-reader-actions .k-success { padding: 0.5rem 0.875rem; }
+@media (max-width: 1100px) { .k-app .k-lessons { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 900px) {
+  .k-app .k-progress, .k-app .k-upnext { grid-column: span 12; }
+  .k-app .k-lessons { grid-template-columns: minmax(0, 1fr); }
+}
