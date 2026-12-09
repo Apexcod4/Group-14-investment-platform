@@ -37,8 +37,8 @@ kernel:
     email: ${ADMIN_EMAIL:}               # set both to create the first administrator on start-up
     password: ${ADMIN_PASSWORD:}         # 12 to 72 characters. There is no default.
   automation:
-    enabled: false        # turn on once a real PlanExecutor exists
-    cron: "0 0 * * * *"   # every hour on the hour
+    enabled: ${AUTOMATION_ENABLED:false}     # true makes due plans buy for real (simulated) from the wallet
+    cron: "${AUTOMATION_CRON:0 0 * * * *}"   # every hour on the hour
   ai:
     key: ${KERNEL_AI_KEY:}               # Gemini API key. Leave empty to use the built-in explanations.
     model: ${GEMINI_MODEL:gemini-2.5-flash}

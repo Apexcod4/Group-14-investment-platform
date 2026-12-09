@@ -71,6 +71,13 @@ $env:KERNEL_AI_KEY="your-key-here"     (PowerShell)
 
 Never put a real key in a file that is committed.
 
+## Auto-invest runs
+
+Plans are checked on a schedule (hourly by default). When `AUTOMATION_ENABLED=true`, each due plan takes its amount from
+the portfolio owner's wallet, splits it by the portfolio's target weights and adds the units to the holdings, in one
+transaction. A wallet that is short counts as a failed run, and a plan is suspended after repeated failures.
+It is off by default. `AUTOMATION_CRON` changes how often it runs (Spring cron format).
+
 ## Currencies
 
 Wallets, budgets and portfolios are in naira. US assets are priced in dollars and are converted to naira at one

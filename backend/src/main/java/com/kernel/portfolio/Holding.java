@@ -38,6 +38,14 @@ public class Holding {
         this.averageCost = averageCost;
     }
 
+    /** Adds a purchase and re-works the average cost (weighted by units). */
+    public void add(BigDecimal boughtUnits, BigDecimal pricePaid) {
+        BigDecimal total = units.add(boughtUnits);
+        averageCost = units.multiply(averageCost).add(boughtUnits.multiply(pricePaid))
+                .divide(total, 4, java.math.RoundingMode.HALF_UP);
+        units = total;
+    }
+
     public Long getPortfolioId() { return portfolioId; }
     public Long getAssetId() { return assetId; }
     public BigDecimal getUnits() { return units; }
