@@ -742,3 +742,14 @@
   .k-app .k-goal.k-flat .k-goalbox { padding: 1rem; border: 1px solid var(--line); border-radius: 20px; background: var(--card); }
   .k-app .k-signcard { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 1rem; color: var(--loss); font: 600 15px/20px var(--head); letter-spacing: -0.01em; cursor: pointer; text-align: left; }
 }
+
+/* Sign-in on a phone */
+@media (max-width: 760px) {
+  .k-app.k-auth { gap: 0; padding: 1.5rem 1rem; }
+  .k-app .k-auth-main { flex: 1; align-content: center; gap: 1rem; padding: 1.5rem 0; }
+  .k-app .k-auth-brand { gap: 0.5rem; padding: 1.25rem; }
+  .k-app .k-auth-copy { gap: 0.5rem; }
+  .k-app .k-auth-copy h1 { font-size: 24px; line-height: 30px; letter-spacing: -0.03em; }
+  .k-app .k-auth-form { gap: 1rem; padding: 1.25rem; }
+  .k-app .k-auth-form form { gap: 0.875rem; }
+}

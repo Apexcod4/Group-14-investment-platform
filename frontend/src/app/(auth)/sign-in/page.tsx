@@ -74,7 +74,7 @@ function SignIn() {
             <h1>Learn investing, risk-free.</h1>
             <p>Practice building a balanced portfolio across NGX stocks, US ETFs and FGN savings bonds with simulated naira.</p>
           </div>
-          <div className="k-auth-sample">
+          <div className="k-auth-sample k-desk">
             <span className="k-label">Sample practice portfolio</span>
             <div className="k-row">
               <p className="k-big">₦125,400.00</p>
