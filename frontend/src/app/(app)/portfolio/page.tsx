@@ -153,7 +153,14 @@ export default function PortfolioPage() {
               <div key={a.key} style={{ width: `${a.share}%`, background: a.colour }} />
             ))}
           </div>
-          <div className="k-alloc-legend" style={{ gridTemplateColumns: `repeat(${Math.max(1, view.allocation.length)}, minmax(0, 1fr))` }}>
+          <div className="k-alloc-short" aria-hidden="true">
+            {view.allocation.map((a) => (
+              <span key={a.key}>
+                {a.label} {a.share.toFixed(0)}%
+              </span>
+            ))}
+          </div>
+          <div className="k-alloc-legend k-desk" style={{ gridTemplateColumns: `repeat(${Math.max(1, view.allocation.length)}, minmax(0, 1fr))` }}>
             {view.allocation.map((a) => (
               <div key={a.key}>
                 <span className="k-label">
@@ -174,7 +181,7 @@ export default function PortfolioPage() {
         </div>
       </section>
 
-      <section aria-label="Holdings" className="k-card k-table">
+      <section aria-label="Holdings" className="k-card k-table k-desk">
         <div className="k-table-head">
           <h2>Your holdings</h2>
           <span className="k-label">
@@ -223,6 +230,31 @@ export default function PortfolioPage() {
             </tbody>
           </table>
         </div>
+      </section>
+
+      <section aria-label="Your holdings" className="k-card k-mk-list">
+        {view.holdings.map((r) => {
+          const ret = r.cost > 0 ? ((r.value - r.cost) / r.cost) * 100 : 0;
+          const label = CLASSES.find((c) => c.key === r.assetClass)?.label;
+          return (
+            <Link key={r.symbol} href={`/markets/${r.symbol}`} className="k-mk-row">
+              <span className="k-grow">
+                <strong>{r.symbol}</strong>
+                <small>
+                  {units(r.units)} units{label ? ` · ${label}` : ""}
+                </small>
+              </span>
+              <span className="k-right">
+                <strong className="k-price">{naira(r.value)}</strong>
+                {r.yield !== null && ret === 0 ? (
+                  <span className="k-chip quiet">{(r.yield * 100).toFixed(1)}% a year</span>
+                ) : (
+                  <span className={`k-chip ${ret >= 0 ? "gain" : "loss"}`}>{signed(ret)}</span>
+                )}
+              </span>
+            </Link>
+          );
+        })}
       </section>
     </div>
   );
