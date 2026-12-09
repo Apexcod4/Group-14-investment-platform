@@ -48,6 +48,11 @@ public class PortfolioController {
         return service.mine(currentUser.id(auth));
     }
 
+    @GetMapping("/{id}/performance")
+    public PortfolioService.Performance performance(Authentication auth, @PathVariable Long id) {
+        return service.performance(currentUser.id(auth), id);
+    }
+
     @GetMapping("/{id}")
     public PortfolioService.PortfolioView get(Authentication auth, @PathVariable Long id) {
         return service.get(currentUser.id(auth), id);

@@ -52,11 +52,17 @@ public record PerformanceReport(BigDecimal gain, BigDecimal percentageReturn, Bi
         BigDecimal concentrationPercent = assetValue.multiply(HUNDRED)
                 .divide(totalPortfolioValue, 2, RoundingMode.HALF_UP);
 
-        Status status = gain.signum() > 0 ? Status.PROFIT : gain.signum() < 0 ? Status.LOSS : Status.NO_GAIN_OR_LOSS;
-        Concentration concentration = concentrationPercent.compareTo(BigDecimal.valueOf(50)) > 0 ? Concentration.HIGH
+        return new PerformanceReport(gain, percentageReturn, sharpe, concentrationPercent,
+                statusOf(gain), concentrationOf(concentrationPercent));
+    }
+
+    public static Status statusOf(BigDecimal gain) {
+        return gain.signum() > 0 ? Status.PROFIT : gain.signum() < 0 ? Status.LOSS : Status.NO_GAIN_OR_LOSS;
+    }
+
+    public static Concentration concentrationOf(BigDecimal concentrationPercent) {
+        return concentrationPercent.compareTo(BigDecimal.valueOf(50)) > 0 ? Concentration.HIGH
                 : concentrationPercent.compareTo(BigDecimal.valueOf(25)) > 0 ? Concentration.MODERATE
                 : Concentration.GOOD;
-
-        return new PerformanceReport(gain, percentageReturn, sharpe, concentrationPercent, status, concentration);
     }
 }

@@ -36,6 +36,14 @@ public class PortfolioService {
     public record PortfolioView(Long id, String name, BigDecimal invested, BigDecimal value,
                                 List<HoldingView> holdings) {}
 
+    /**
+     * How a portfolio is doing, in naira, from its real holdings. There is no Sharpe ratio here: it needs a
+     * volatility estimate, and several assets do not have enough price history for one yet.
+     */
+    public record Performance(BigDecimal invested, BigDecimal value, BigDecimal gain, BigDecimal returnPercent,
+                              PerformanceReport.Status status, String largestHolding,
+                              BigDecimal concentrationPercent, PerformanceReport.Concentration concentration) {}
+
     private final PortfolioRepository portfolios;
     private final HoldingRepository holdings;
     private final AssetRepository assets;
@@ -117,6 +125,23 @@ public class PortfolioService {
         Portfolio p = portfolios.findById(id).filter(x -> x.getUserId().equals(userId))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Portfolio not found."));
         return view(p);
+    }
+
+    public Performance performance(Long userId, Long id) {
+        PortfolioView v = get(userId, id);
+        BigDecimal total = v.value();
+        HoldingView largest = v.holdings().stream()
+                .max(java.util.Comparator.comparing(HoldingView::valueNaira)).orElse(null);
+        BigDecimal gain = v.value().subtract(v.invested());
+        BigDecimal returnPercent = v.invested().signum() > 0
+                ? gain.multiply(BigDecimal.valueOf(100)).divide(v.invested(), 2, RoundingMode.HALF_UP)
+                : BigDecimal.ZERO;
+        BigDecimal concentrationPercent = largest == null || total.signum() <= 0
+                ? BigDecimal.ZERO
+                : largest.valueNaira().multiply(BigDecimal.valueOf(100)).divide(total, 2, RoundingMode.HALF_UP);
+        return new Performance(v.invested(), v.value(), gain, returnPercent, PerformanceReport.statusOf(gain),
+                largest == null ? null : largest.symbol(), concentrationPercent,
+                PerformanceReport.concentrationOf(concentrationPercent));
     }
 
     private PortfolioView view(Portfolio portfolio) {

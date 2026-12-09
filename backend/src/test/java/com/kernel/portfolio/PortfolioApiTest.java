@@ -131,4 +131,24 @@ class PortfolioApiTest {
                 .andExpect(jsonPath("$.holdings[0].units").value(org.hamcrest.Matchers.closeTo(1.0, 0.001)))
                 .andExpect(jsonPath("$.holdings[0].valueNaira").value(org.hamcrest.Matchers.closeTo(oneShareInNaira.doubleValue(), 1.0)));
     }
+
+    @Test
+    void performanceIsWorkedOutFromTheRealHoldings() throws Exception {
+        var ada = registerWithWallet("pf-perf@example.com", "10000");
+        var bola = registerWithWallet("pf-perf2@example.com", null);
+        var created = mvc.perform(post("/api/portfolios").session(ada).with(csrf()).contentType(JSON)
+                        .content(body("Perf", "[{\"symbol\":\"GTCO\",\"amount\":3000},{\"symbol\":\"MTNN\",\"amount\":1000}]")))
+                .andExpect(status().isCreated()).andReturn();
+        String id = com.fasterxml.jackson.databind.json.JsonMapper.builder().build()
+                .readTree(created.getResponse().getContentAsString()).get("id").asText();
+
+        mvc.perform(get("/api/portfolios/" + id + "/performance").session(ada))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.invested").value(org.hamcrest.Matchers.closeTo(4000.0, 1.0)))
+                .andExpect(jsonPath("$.gain").value(org.hamcrest.Matchers.closeTo(0.0, 1.0)))
+                .andExpect(jsonPath("$.largestHolding").value("GTCO"))
+                .andExpect(jsonPath("$.concentrationPercent").value(org.hamcrest.Matchers.closeTo(75.0, 0.5)))
+                .andExpect(jsonPath("$.concentration").value("HIGH"));
+        mvc.perform(get("/api/portfolios/" + id + "/performance").session(bola)).andExpect(status().isNotFound());
+    }
 }
