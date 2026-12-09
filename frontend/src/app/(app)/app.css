@@ -440,10 +440,10 @@
 .k-app .k-lessons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
 .k-app .k-lesson { display: grid; gap: 0.75rem; align-content: space-between; }
 .k-app .k-lesson .k-title, .k-app .k-lesson .k-sub { margin: 0; }
-.k-app .k-reader { max-width: 48rem; }
-.k-app .k-reader article { display: grid; gap: 1rem; padding: 1.5rem; }
-.k-app .k-prose { display: grid; gap: 1rem; font-size: 15px; line-height: 24px; max-width: 65ch; }
-.k-app .k-prose p { margin: 0; }
+.k-app .k-reader { grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: start; gap: 1.5rem; max-width: 72rem; }
+.k-app .k-reader article { grid-column: span 8; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; padding: 1.75rem; }
+.k-app .k-prose { display: grid; gap: 1rem; font-size: 14px; line-height: 22px; max-width: 65ch; }
+.k-app .k-prose p { margin: 0; color: var(--ink-muted); }
 .k-app .k-reader-actions { flex-wrap: wrap; padding-top: 0.5rem; border-top: 1px solid var(--line); }
 .k-app .k-reader-actions .k-success { padding: 0.5rem 0.875rem; }
 @media (max-width: 1100px) { .k-app .k-lessons { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -592,3 +592,21 @@
 }
 .k-app .k-chip, .k-app .k-profilebar .k-quiet { white-space: nowrap; }
 .k-app .k-profilebar .k-chip { white-space: normal; }
+
+/* Lesson reader */
+.k-app .k-lead { margin: 0; color: var(--ink); font: 600 15px/22px var(--head); letter-spacing: -0.01em; }
+.k-app .k-prose h3 { margin: 0.5rem 0 -0.25rem; font: 700 18px/24px var(--head); letter-spacing: -0.02em; }
+.k-app .k-callout { display: grid; gap: 0.375rem; padding: 1.25rem; border: 1px solid var(--line); border-radius: 14px; background: #dce8d9; }
+.k-app .k-callout strong { font: 600 15px/20px var(--head); }
+.k-app .k-rail { grid-column: span 4; display: grid; gap: 1.25rem; min-width: 0; }
+.k-app .k-railcard { display: grid; gap: 1rem; padding: 1.5rem; }
+.k-app .k-railcard h2 { margin: 0.125rem 0 0; font: 700 18px/24px var(--head); letter-spacing: -0.02em; }
+.k-app .k-railnote { margin: 0.5rem 0 0; }
+.k-app .k-doneline { margin: 0; padding: 0.75rem 1rem; border-radius: 14px; background: rgb(148 194 145 / 0.2); color: var(--lime); font-weight: 600; text-align: center; }
+.k-app .k-railnext { display: grid; gap: 0.75rem; padding: 1.25rem; }
+.k-app .k-railnext h3, .k-app .k-railnext .k-sub { margin: 0; }
+.k-app .k-railnext .k-sub.body { font-size: 14px; line-height: 20px; }
+.k-app .k-btn.quiet-fill.wide { display: block; width: 100%; padding: 0.625rem 1rem; }
+@media (max-width: 1000px) {
+  .k-app .k-reader article, .k-app .k-rail { grid-column: span 12; }
+}

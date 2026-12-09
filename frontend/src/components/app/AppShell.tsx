@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useSession } from "@/components/Session";
 import { Icon } from "./Icon";
+import { PageTitleContext } from "./PageTitle";
 
 const NAV = [
   { href: "/dashboard", label: "Dashboard", icon: "home" },
@@ -43,6 +44,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [more, setMore] = useState(false);
+  const [pageTitle, setPageTitle] = useState<string | null>(null);
 
   useEffect(() => setMore(false), [pathname]);
 
@@ -62,15 +64,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         ? { href: "/learn", label: "Learn" }
         : null;
   const title =
-    pathname === "/profile"
+    pageTitle ??
+    (pathname === "/profile"
       ? "Profile & goals"
       : pathname === "/wallet/add"
       ? "Add money"
       : detail
         ? decodeURIComponent(detail[1]).toUpperCase()
-        : NAV.find((n) => pathname.startsWith(n.href))?.label ?? "Kernel";
+        : NAV.find((n) => pathname.startsWith(n.href))?.label ?? "Kernel");
 
   return (
+    <PageTitleContext.Provider value={setPageTitle}>
     <div className="k-app">
       <aside className="k-side">
         <Link href="/dashboard" className="k-brand">
@@ -173,6 +177,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </nav>
     </div>
+    </PageTitleContext.Provider>
   );
 }
 
