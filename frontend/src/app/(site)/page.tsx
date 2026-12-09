@@ -87,7 +87,8 @@ export default async function Landing() {
             </div>
           </div>
 
-          <div id="markets" className="k-land-card k-land-mix">
+          <div id="markets" className="k-land-markets">
+          <div className="k-land-card k-land-mix">
             <div className="k-land-row">
               <h2>Sample starter mix</h2>
               <span className="k-land-tag">Moderate</span>
@@ -126,10 +127,26 @@ export default async function Landing() {
             </ul>
             <p className="k-land-muted">{assets ? "Prices are end-of-day and not live. Bond values are samples." : "Prices show here when the server is running."}</p>
           </div>
+
+          <div className="k-land-ticker" aria-label="Sample assets">
+            {rows.map((r) => (
+              <div key={r.symbol} className="k-land-tile">
+                <span className="k-land-sym">{r.asset?.symbol ?? r.symbol}</span>
+                {r.asset && <span className="k-land-muted">{priceOf(r.asset)}</span>}
+                {r.asset &&
+                  (r.change ? (
+                    <span className={`k-land-move ${r.change.changePercent >= 0 ? "gain" : "loss"}`}>{signed(r.change.changePercent)}</span>
+                  ) : r.asset.assetClass === "FIXED_INCOME" ? (
+                    <span className="k-land-move gain">{(r.asset.dividendYield * 100).toFixed(1)}% yr</span>
+                  ) : null)}
+              </div>
+            ))}
+          </div>
+          </div>
         </section>
 
         <section id="how" aria-label="What you can do" className="k-land-features">
-          <div className="k-land-card">
+          <div className="k-land-card k-land-skip">
             <span className="k-land-icon">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M7 3v3m0 8v4M17 6v3m0 8v3" />
