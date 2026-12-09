@@ -188,3 +188,16 @@ export const listPlans = () => request<Plan[]>("/api/plans");
 export const listAssets = () => request<Asset[]>("/api/assets");
 
 export const listAssetChanges = () => request<AssetChange[]>("/api/assets/changes");
+
+export interface Performance {
+  invested: number;
+  value: number;
+  gain: number;
+  returnPercent: number;
+  status: "PROFIT" | "LOSS" | "NO_GAIN_OR_LOSS";
+  largestHolding: string | null;
+  concentrationPercent: number;
+  concentration: "HIGH" | "MODERATE" | "GOOD";
+}
+
+export const getPerformance = (portfolioId: number) => request<Performance>(`/api/portfolios/${portfolioId}/performance`);

@@ -269,3 +269,22 @@
   .k-app .k-btn, .k-app .k-side nav a { transition: background 0.15s, color 0.15s; }
 }
 @keyframes k-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+
+/* Portfolio screen */
+.k-app .k-summary { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 1.25rem; }
+.k-app .k-summary .k-hero { grid-column: span 5; }
+.k-app .k-summary .k-alloc { grid-column: span 7; display: grid; gap: 1rem; align-content: space-between; padding: 1.5rem; }
+.k-app .k-chip.sage { background: #dce8d9; color: var(--ink); }
+.k-app .k-alloc-bar { display: flex; gap: 4px; height: 1rem; overflow: hidden; border-radius: 99px; }
+.k-app .k-alloc-bar div { height: 100%; min-width: 4px; }
+.k-app .k-alloc-legend { display: grid; gap: 1rem; font-variant-numeric: tabular-nums; }
+.k-app .k-alloc-legend .k-label { display: inline-flex; align-items: center; gap: 0.375rem; }
+.k-app .k-alloc-legend i { width: 8px; height: 8px; border-radius: 50%; }
+.k-app .k-alloc-legend .k-title { margin-top: 0.125rem; }
+.k-app .k-seg { display: flex; flex-wrap: wrap; gap: 0.25rem; width: fit-content; max-width: 100%; padding: 0.25rem; border-radius: 99px; background: var(--card-subtle); }
+.k-app .k-seg button { padding: 0.375rem 0.875rem; border: 0; border-radius: 99px; background: transparent; color: var(--ink-muted); font: 500 12px/16px var(--text); cursor: pointer; }
+.k-app .k-seg button.on { background: var(--obsidian); color: #fff; }
+.k-app .k-seg button:hover:not(.on) { background: transparent; color: var(--ink); }
+@media (max-width: 1100px) {
+  .k-app .k-summary .k-hero, .k-app .k-summary .k-alloc { grid-column: span 12; }
+}

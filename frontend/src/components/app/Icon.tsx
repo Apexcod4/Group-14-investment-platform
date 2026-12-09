@@ -9,6 +9,7 @@ const PATHS: Record<string, React.ReactNode> = {
   ),
   bolt: <path d="M13 3 5 13.5h6L10 21l8-10.5h-6L13 3Z" />,
   repeat: <path d="M4 7h13l-3-3m3 3-3 3M20 17H7l3 3m-3-3 3-3" />,
+  pie: <path d="M12 3v9h9A9 9 0 1 1 12 3Zm3 0a9 9 0 0 1 6 6h-6V3Z" />,
   up: <path d="M12 19V6m0 0-5 5m5-5 5 5" />,
   down: <path d="M12 5v13m0 0-5-5m5 5 5-5" />,
   search: <path d="m21 21-4.3-4.3M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Z" />,
