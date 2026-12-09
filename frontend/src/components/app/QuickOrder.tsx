@@ -83,7 +83,7 @@ export function QuickOrder({ initialSymbol }: { initialSymbol: string | null }) 
   return (
     <div className="k-invest">
       <form onSubmit={onBuy} className="k-card k-order" aria-labelledby="order-title">
-        <h2 id="order-title">Build your simulated order</h2>
+        <h2 id="order-title" className="k-desk">Build your simulated order</h2>
 
         <label>
           <span className="k-label">Asset</span>
@@ -158,6 +158,11 @@ export function QuickOrder({ initialSymbol }: { initialSymbol: string | null }) 
           )
         )}
 
+        <div className="k-walletrow">
+          <span className="k-label">Wallet balance</span>
+          <strong>{wallet ? naira(wallet.balance) : "No wallet yet"}</strong>
+        </div>
+
         <button type="submit" className="k-btn dark wide" disabled={!canBuy}>
           {busy ? "Placing order" : `Buy ${naira(amt > 0 ? amt : 0).replace(".00", "")} of ${asset?.symbol ?? ""}`}
         </button>
@@ -165,9 +170,10 @@ export function QuickOrder({ initialSymbol }: { initialSymbol: string | null }) 
 
       <aside className="k-card dark k-preview" aria-label="Order preview">
         <div className="k-row">
-          <span className="k-label">Order preview</span>
+          <span className="k-label k-desk">Order preview</span>
+          {asset && <span className="k-label k-phone">You are buying · {asset.symbol}</span>}
           {asset && (
-            <span className="k-chip lime">
+            <span className="k-chip lime k-desk">
               {asset.symbol} · {MARKET[asset.assetClass]}
             </span>
           )}
@@ -183,11 +189,11 @@ export function QuickOrder({ initialSymbol }: { initialSymbol: string | null }) 
             <dt className="k-label">Estimated units</dt>
             <dd className="k-accent">{estimate > 0 ? units(estimate) : "0"}</dd>
           </div>
-          <div>
+          <div className="k-desk">
             <dt className="k-label">Simulated fee</dt>
             <dd>{naira(0)}</dd>
           </div>
-          <div>
+          <div className="k-desk">
             <dt className="k-label">Wallet available</dt>
             <dd>{wallet ? naira(wallet.balance) : "No wallet yet"}</dd>
           </div>

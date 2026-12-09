@@ -651,3 +651,15 @@
   .k-app .k-detail .k-position .k-btn.wide { padding: 0.875rem 1rem; border-radius: 14px; font-size: 13px; font-weight: 600; }
   .k-app .k-detail .k-position .k-btn.quiet-fill { border: 1px solid var(--obsidian); background: var(--card); }
 }
+
+/* Invest on a phone */
+.k-app .k-walletrow { display: none; }
+@media (max-width: 760px) {
+  .k-app .k-invest { display: flex; flex-direction: column; align-items: stretch; gap: 1rem; }
+  .k-app .k-preview { order: -1; gap: 0.75rem; padding: 1.25rem; }
+  .k-app .k-preview .k-hero-value { font-size: 34px; line-height: 38px; }
+  .k-app .k-order { gap: 1rem; padding: 1.25rem; }
+  .k-app .k-walletrow { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.875rem 1rem; border-radius: 14px; background: var(--card-subtle); }
+  .k-app .k-walletrow strong { font: 600 15px/20px var(--head); font-variant-numeric: tabular-nums; }
+  .k-app .k-order .k-btn.wide { padding: 0.875rem 1rem; border-radius: 14px; font-size: 13px; font-weight: 600; }
+}
