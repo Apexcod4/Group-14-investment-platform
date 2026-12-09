@@ -717,3 +717,15 @@
   .k-app .k-quiz .k-quizbar { padding-top: 0; flex-wrap: nowrap; }
   .k-app .k-quiz .k-quizbar .k-btn { padding: 0.875rem 1.25rem; border-radius: 14px; }
 }
+
+/* Learn on a phone */
+.k-app .k-learn-pills, .k-app .k-pct { display: none; }
+@media (max-width: 760px) {
+  .k-app .k-learn-pills { display: block; grid-column: span 12; }
+  .k-app .k-pct { display: inline; }
+  .k-app .k-progress { grid-column: span 12; gap: 0.75rem; padding: 1.25rem; }
+  .k-app .k-upnext { grid-column: span 12; gap: 0.625rem; padding: 1rem; }
+  .k-app .k-upnext-title { font-size: 18px; line-height: 24px; letter-spacing: -0.02em; }
+  .k-app .k-upnext .k-btn { display: block; width: 100%; text-align: center; padding: 0.75rem 1rem; border-radius: 14px; }
+  .k-app .k-guidelist .k-chev { color: var(--ink-muted); font-size: 22px; line-height: 1; }
+}

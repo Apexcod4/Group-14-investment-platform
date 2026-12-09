@@ -13,6 +13,7 @@ interface Data {
 
 export default function LearnPage() {
   const [data, setData] = useState<Data | null>(null);
+  const [topic, setTopic] = useState("All");
 
   useEffect(() => {
     let live = true;
@@ -35,6 +36,8 @@ export default function LearnPage() {
   const finished = lessons.filter((l) => done.has(l.id)).length;
   const percent = lessons.length ? Math.round((finished / lessons.length) * 100) : 0;
   const next = lessons.find((l) => !done.has(l.id));
+  const topics = ["All", ...Array.from(new Set(lessons.map((l) => l.category)))];
+  const shown = topic === "All" ? lessons : lessons.filter((l) => l.category === topic);
 
   if (lessons.length === 0) {
     return (
@@ -51,7 +54,7 @@ export default function LearnPage() {
     <div className="k-dash">
       <section aria-label="Learning progress and next guide" className="k-kpis">
         <div className="k-card dark k-progress">
-          <div className="k-row">
+          <div className="k-row k-desk">
             <span className="k-label">Your progress</span>
             <span className="k-chip lime">{percent}%</span>
           </div>
@@ -60,6 +63,7 @@ export default function LearnPage() {
               <h2>Plain-language investing guides</h2>
               <p className="k-label k-gap">
                 {finished} of {lessons.length} {lessons.length === 1 ? "guide" : "guides"} finished
+                <span className="k-pct"> · {percent}%</span>
               </p>
             </div>
             <div className="k-mascot-box">
@@ -68,6 +72,16 @@ export default function LearnPage() {
           </div>
           <div className="k-meter" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} aria-label="Guides finished">
             <div style={{ width: `${percent}%` }} />
+          </div>
+        </div>
+
+        <div className="k-learn-pills">
+          <div className="k-pills" role="group" aria-label="Guide topics">
+            {topics.map((t) => (
+              <button key={t} type="button" aria-pressed={topic === t} className={topic === t ? "on" : ""} onClick={() => setTopic(t)}>
+                {t}
+              </button>
+            ))}
           </div>
         </div>
 
@@ -102,7 +116,7 @@ export default function LearnPage() {
         </div>
       </section>
 
-      <section aria-label="All guides" className="k-lessons">
+      <section aria-label="All guides" className="k-lessons k-desk">
         {lessons.map((l) => {
           const isDone = done.has(l.id);
           return (
@@ -122,6 +136,21 @@ export default function LearnPage() {
             </article>
           );
         })}
+      </section>
+
+      <section aria-label="Guides" className="k-card k-mk-list k-guidelist">
+        {shown.map((l) => (
+          <Link key={l.id} href={`/learn/${l.id}`} className="k-mk-row">
+            <span className="k-grow">
+              <strong>{l.title}</strong>
+              <small>
+                {l.category} · {l.minutes} min read
+              </small>
+            </span>
+            {done.has(l.id) ? <span className="k-chip gain">Done</span> : <span className="k-chev" aria-hidden="true">›</span>}
+          </Link>
+        ))}
+        {shown.length === 0 && <p className="k-mk-empty">No guides in this topic yet.</p>}
       </section>
     </div>
   );
