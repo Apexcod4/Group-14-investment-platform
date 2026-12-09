@@ -19,6 +19,8 @@ Render Postgres works too (free databases expire after 30 days). Use its **Inter
 2. Fill in the prompts: `DB_URL`, `DB_USER`, `DB_PASSWORD`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` (12 or more characters).
 3. Deploy. Flyway creates the tables on first start. Open `https://<service>.onrender.com/api/health` and expect `{"status":"UP"...}`.
 
+Keep the back end in the region nearest the database (`region` in `render.yaml`; Frankfurt for a Supabase project in London). A service in another continent makes every query slow. Render cannot move an existing service, so change the region by deleting the service and creating the Blueprint again.
+
 The free plan sleeps after about 15 minutes without traffic, so the first request afterwards takes up to a minute. Open the site once before a demo.
 
 Optional variables: `USD_NGN_RATE` (a current naira-per-dollar rate), `AUTOMATION_ENABLED=true` (due auto-invest plans run each hour), `KERNEL_AI_KEY` (Gemini key for the AI explanations).
