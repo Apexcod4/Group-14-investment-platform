@@ -57,6 +57,8 @@ Tests run on an in-memory H2 database (profile `test`), so no PostgreSQL is need
 | `GET /api/wallet`, `GET /api/wallet/transactions` | balance and history |
 | `POST /api/portfolios` with `{"name":"Starter","items":[{"symbol":"GTCO","amount":3000}]}`, `GET /api/portfolios`, `GET /api/portfolios/{id}` | buy a portfolio from the wallet (units are worked out on the server), list and read your own |
 | `GET /api/portfolios/{id}/performance` | gain, percent return and concentration of your own portfolio, from its real holdings (no Sharpe ratio yet) |
+| `GET /api/plans` | every plan on your own portfolios, soonest run first |
+| `GET /api/assets/changes` | movement between the last two closes, for assets with at least two real closes |
 | `POST /api/plans`, `GET /api/plans/{id}`, `POST /api/plans/{id}/pause\|resume\|cancel` | auto-invest plans |
 | `POST /api/analytics/performance` | gain, return, Sharpe ratio and concentration for given figures |
 

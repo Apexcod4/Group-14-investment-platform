@@ -77,6 +77,15 @@ public class InvestPlanController {
         }
     }
 
+    /** Every plan on the signed-in member's portfolios, soonest run first. */
+    @GetMapping
+    public java.util.List<PlanResponse> mine(Authentication auth) {
+        java.util.List<Long> ids = jdbc.queryForList(
+                "select i.id from invest_plans i join portfolios p on p.id = i.portfolio_id "
+                        + "where p.user_id = ? order by i.next_run, i.id", Long.class, currentUser.id(auth));
+        return ids.stream().map(id -> PlanResponse.from(service.get(id))).toList();
+    }
+
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public PlanResponse create(Authentication auth, @Valid @RequestBody CreatePlanRequest r) {

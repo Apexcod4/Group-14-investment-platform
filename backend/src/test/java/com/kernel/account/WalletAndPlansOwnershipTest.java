@@ -77,4 +77,21 @@ class WalletAndPlansOwnershipTest {
         mvc.perform(post("/api/plans/" + id + "/pause").session(ada).with(csrf()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("PAUSED"));
     }
+
+    @Test
+    void listingPlansShowsOnlyTheMembersOwn() throws Exception {
+        mvc.perform(get("/api/plans")).andExpect(status().isUnauthorized());
+
+        var ada = register("planlist-a@example.com");
+        var bola = register("planlist-b@example.com");
+        Long adaPortfolio = portfolioFor("planlist-a@example.com");
+        String body = "{\"portfolioId\":" + adaPortfolio + ",\"amount\":1000,\"frequency\":\"WEEKLY\",\"firstRun\":\"2030-01-01T09:00:00\"}";
+        mvc.perform(post("/api/plans").session(ada).with(csrf()).contentType(JSON).content(body)).andExpect(status().isCreated());
+
+        mvc.perform(get("/api/plans").session(ada))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].portfolioId").value(adaPortfolio.intValue()));
+        mvc.perform(get("/api/plans").session(bola)).andExpect(jsonPath("$.length()").value(0));
+    }
 }

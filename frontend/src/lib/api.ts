@@ -174,3 +174,17 @@ export const buyPortfolio = (name: string, items: { symbol: string; amount: numb
   request<Portfolio>("/api/portfolios", { method: "POST", body: JSON.stringify({ name, items }) });
 
 export const listPortfolios = () => request<Portfolio[]>("/api/portfolios");
+
+export interface AssetChange {
+  symbol: string;
+  asOf: string;
+  previousClose: number;
+  close: number;
+  changePercent: number;
+}
+
+export const listPlans = () => request<Plan[]>("/api/plans");
+
+export const listAssets = () => request<Asset[]>("/api/assets");
+
+export const listAssetChanges = () => request<AssetChange[]>("/api/assets/changes");

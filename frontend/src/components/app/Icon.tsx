@@ -1,0 +1,34 @@
+const PATHS: Record<string, React.ReactNode> = {
+  home: <path d="M3 11.5 12 4l9 7.5M5.5 10v9.5h13V10" />,
+  markets: (
+    <>
+      <path d="M7 3v3m0 8v4M17 6v3m0 8v3" />
+      <rect x="5" y="6" width="4" height="8" rx="1" />
+      <rect x="15" y="9" width="4" height="8" rx="1" />
+    </>
+  ),
+  bolt: <path d="M13 3 5 13.5h6L10 21l8-10.5h-6L13 3Z" />,
+  repeat: <path d="M4 7h13l-3-3m3 3-3 3M20 17H7l3 3m-3-3 3-3" />,
+  up: <path d="M12 19V6m0 0-5 5m5-5 5 5" />,
+  down: <path d="M12 5v13m0 0-5-5m5 5 5-5" />,
+  search: <path d="m21 21-4.3-4.3M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Z" />,
+  wallet: <path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H19v14H6.5A2.5 2.5 0 0 1 4 16.5v-9ZM15 12h4" />,
+};
+
+export function Icon({ name, size = 20 }: { name: keyof typeof PATHS; size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {PATHS[name]}
+    </svg>
+  );
+}

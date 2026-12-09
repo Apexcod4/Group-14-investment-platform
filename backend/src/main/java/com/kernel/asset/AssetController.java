@@ -20,6 +20,10 @@ public class AssetController {
     /** One closing price, for charts. */
     public record PricePoint(LocalDate date, BigDecimal close) {}
 
+    /** How an asset moved between its last two closes. Only assets with two real closes appear. */
+    public record Change(String symbol, LocalDate asOf, BigDecimal previousClose, BigDecimal close,
+                         BigDecimal changePercent) {}
+
     private static final int MAX_POINTS = 365;
 
     private final AssetRepository assets;
@@ -33,6 +37,25 @@ public class AssetController {
     @GetMapping
     public List<Asset> list(@RequestParam(required = false) String assetClass) {
         return assetClass == null ? assets.findAll() : assets.findByAssetClass(assetClass);
+    }
+
+    /** Movement between the last two closes of every asset that has at least two, for the markets table. */
+    @GetMapping("/changes")
+    public List<Change> changes() {
+        List<Change> out = new java.util.ArrayList<>();
+        for (Asset asset : assets.findAll()) {
+            var points = priceHistory.latest(asset, 2);
+            if (points.size() < 2) continue;
+            var before = points.get(0);
+            var last = points.get(1);
+            if (before.getClosePrice().signum() <= 0) continue;
+            BigDecimal pct = last.getClosePrice().subtract(before.getClosePrice())
+                    .multiply(BigDecimal.valueOf(100))
+                    .divide(before.getClosePrice(), 2, java.math.RoundingMode.HALF_UP);
+            out.add(new Change(asset.getSymbol(), last.getPriceDate(), before.getClosePrice(),
+                    last.getClosePrice(), pct));
+        }
+        return out;
     }
 
     /** The latest closing prices for one asset, oldest first. Empty while only sample prices exist. */

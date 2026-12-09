@@ -1,0 +1,92 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect } from "react";
+import { useSession } from "@/components/Session";
+import { Icon } from "./Icon";
+
+const NAV = [
+  { href: "/dashboard", label: "Dashboard", icon: "home" },
+  { href: "/markets", label: "Markets", icon: "markets" },
+  { href: "/invest", label: "Invest", icon: "bolt" },
+  { href: "/plans", label: "Auto-invest", icon: "repeat" },
+] as const;
+
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]!.toUpperCase())
+    .join("");
+
+export function AppShell({ children }: { children: React.ReactNode }) {
+  const { account, signOut } = useSession();
+  const pathname = usePathname();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (account === null) router.replace("/sign-in");
+  }, [account, router]);
+
+  if (!account) return <div className="k-app" aria-busy="true" />;
+
+  const title = NAV.find((n) => pathname.startsWith(n.href))?.label ?? "Kernel";
+
+  return (
+    <div className="k-app">
+      <aside className="k-side">
+        <Link href="/dashboard" className="k-brand">
+          Kernel<span aria-hidden="true" />
+        </Link>
+        <nav aria-label="Primary">
+          {NAV.map((n) => {
+            const current = pathname.startsWith(n.href);
+            return (
+              <Link key={n.href} href={n.href} aria-current={current ? "page" : undefined} className={current ? "on" : ""}>
+                <Icon name={n.icon} />
+                {n.label}
+              </Link>
+            );
+          })}
+        </nav>
+        {account.riskProfile === null && (
+          <div className="k-promo">
+            <span className="k-tag">Risk check</span>
+            <p className="k-promo-title">Tune your asset mix</p>
+            <p>A few quick questions to match your timeline.</p>
+            <Link href="/invest">Take the risk quiz</Link>
+          </div>
+        )}
+      </aside>
+
+      <div className="k-body">
+        <header className="k-top">
+          <div className="k-top-title">
+            <h1>{title}</h1>
+            <span className="k-badge" role="status">
+              Simulated
+            </span>
+          </div>
+          <div className="k-me">
+            <span className="k-avatar" aria-hidden="true">
+              {initials(account.name)}
+            </span>
+            <span className="k-me-text">
+              <strong>{account.name}</strong>
+              <small>{account.riskProfile ? labelCase(account.riskProfile) : "No risk profile yet"}</small>
+            </span>
+            <button type="button" className="k-quiet" onClick={signOut}>
+              Sign out
+            </button>
+          </div>
+        </header>
+        <main className="k-content">{children}</main>
+        <footer className="k-foot">Simulated trading only. Nothing here is investment advice.</footer>
+      </div>
+    </div>
+  );
+}
+
+export const labelCase = (s: string) => s.charAt(0) + s.slice(1).toLowerCase();

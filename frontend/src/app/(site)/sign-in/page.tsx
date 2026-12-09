@@ -22,7 +22,7 @@ export default function SignInPage() {
     try {
       const account = mode === "register" ? await register(name, email, password) : await login(email, password);
       setAccount(account);
-      router.push("/plans");
+      router.push("/dashboard");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't sign you in.");
     } finally {
