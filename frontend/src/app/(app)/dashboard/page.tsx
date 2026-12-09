@@ -21,6 +21,7 @@ import {
   type Wallet,
 } from "@/lib/api";
 import { day, naira, wholeNaira } from "@/lib/format";
+import { CLASS_LABEL, priceOf as price, signed } from "@/lib/markets";
 import { monthlyAmount } from "@/lib/plans";
 
 interface Data {
@@ -30,17 +31,6 @@ interface Data {
   assets: Asset[];
   changes: AssetChange[];
 }
-
-const CLASS_LABEL: Record<Asset["assetClass"], string> = {
-  NG_STOCK: "NGX",
-  US_STOCK: "US stock",
-  ETF: "US ETF",
-  FIXED_INCOME: "Bond",
-};
-
-const price = (a: Asset) => (a.currency === "NGN" ? naira(a.lastPrice) : `$${a.lastPrice.toFixed(2)}`);
-const signed = (n: number) => `${n > 0 ? "+" : n < 0 ? "-" : ""}${Math.abs(n).toFixed(2)}%`;
-
 
 async function load(): Promise<Data> {
   const [portfolios, wallet, plans, assets, changes] = await Promise.allSettled([

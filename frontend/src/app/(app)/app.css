@@ -347,3 +347,14 @@
 .k-app .k-lines dd { font: 500 12px/16px var(--text); font-variant-numeric: tabular-nums; }
 .k-app .k-lines dd.k-accent { color: var(--lime); font: 600 15px/20px var(--head); }
 @media (max-width: 1100px) { .k-app .k-order, .k-app .k-preview { grid-column: span 12; } }
+
+/* Markets */
+.k-app .k-mover { grid-column: span 5; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.k-app .k-mover-text { display: grid; gap: 0.25rem; min-width: 0; }
+.k-app .k-mover-name { font: 400 13px/18px var(--text); color: rgb(255 255 255 / 0.7); }
+.k-app .k-mover .k-mascot { width: 3.5rem; height: 3.5rem; flex: none; }
+.k-app .k-breadth { grid-column: span 4; display: grid; gap: 0.5rem; align-content: space-between; }
+.k-app .k-fx { grid-column: span 3; display: grid; gap: 0.5rem; align-content: space-between; }
+@media (max-width: 900px) {
+  .k-app .k-mover, .k-app .k-breadth, .k-app .k-fx { grid-column: span 12; }
+}
