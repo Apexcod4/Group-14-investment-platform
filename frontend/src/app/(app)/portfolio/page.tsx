@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { labelCase } from "@/components/app/AppShell";
-import { Mascot } from "@/components/app/Mascot";
 import { useSession } from "@/components/Session";
 import { getPerformance, listAssets, listPortfolios, type Asset, type Performance, type Portfolio } from "@/lib/api";
 import { day, naira, wholeNaira } from "@/lib/format";
+import { Term } from "@/components/app/Term";
 
 type AssetClass = Asset["assetClass"];
 
@@ -127,11 +127,10 @@ export default function PortfolioPage() {
         <div className="k-card dark k-hero">
           <div className="k-row">
             <div>
-              <span className="k-label">Total portfolio value</span>
+              <span className="k-label">
+                <Term k="portfolio-value" />
+              </span>
               <p className="k-hero-value">{naira(view.value)}</p>
-            </div>
-            <div className="k-mascot-box">
-              <Mascot variant="pie" />
             </div>
           </div>
           <div className="k-row">
@@ -139,13 +138,17 @@ export default function PortfolioPage() {
               {view.gain >= 0 ? "+" : "-"}
               {naira(Math.abs(view.gain))} ({signed(view.returnPercent)})
             </span>
-            <span className="k-label">Invested {wholeNaira(view.invested)}</span>
+            <span className="k-label">
+              <Term k="invested" /> {wholeNaira(view.invested)}
+            </span>
           </div>
         </div>
 
         <div className="k-card k-alloc">
           <div className="k-row">
-            <h2>Asset allocation</h2>
+            <h2>
+              <Term k="allocation" />
+            </h2>
             {account.riskProfile && <span className="k-chip sage">{labelCase(account.riskProfile)} profile</span>}
           </div>
           <div className="k-alloc-bar" role="img" aria-label={view.allocation.map((a) => `${a.label} ${a.share.toFixed(0)}%`).join(", ")}>

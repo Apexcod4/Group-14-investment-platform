@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { Logo } from "@/components/Logo";
 import { useSession } from "@/components/Session";
 import { Icon } from "./Icon";
 import { PageTitleContext } from "./PageTitle";
@@ -77,8 +78,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <PageTitleContext.Provider value={setPageTitle}>
     <div className="k-app">
       <aside className="k-side">
-        <Link href="/dashboard" className="k-brand">
-          Kernel<span aria-hidden="true" />
+        <Link href="/dashboard" className="k-logo k-brand">
+          <Logo size={40} />
         </Link>
         <nav aria-label="Primary">
           {NAV.map((n) => {

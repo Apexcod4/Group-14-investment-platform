@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Mascot } from "@/components/app/Mascot";
 import { useSession } from "@/components/Session";
 import {
   buyPortfolio, createWallet, getQuestions, getWallet, listAssets, recommend, submitRisk,
@@ -128,9 +127,6 @@ function Quiz({ onDone }: { onDone: (a: Awaited<ReturnType<typeof submitRisk>>) 
             </span>
             <p>{q.text}</p>
           </div>
-          <div className="k-mascot-box">
-            <Mascot variant="smile" />
-          </div>
         </div>
 
         <fieldset className="k-methods stack">
@@ -174,9 +170,6 @@ function Quiz({ onDone }: { onDone: (a: Awaited<ReturnType<typeof submitRisk>>) 
           <div>
             <span className="k-chip lime">{lean ? PROFILE_LABEL[lean] : "Not started"}</span>
             <h2 className="k-preview-title">Your risk profile so far</h2>
-          </div>
-          <div className="k-mascot-box">
-            <Mascot variant="smile" />
           </div>
         </div>
         <p className="k-label">
@@ -305,9 +298,6 @@ function Builder({ riskLimit }: { riskLimit: number }) {
               <h2>
                 <label htmlFor="budget">Enter your simulated budget</label>
               </h2>
-            </div>
-            <div className="k-mascot-box">
-              <Mascot variant="smile" />
             </div>
           </div>
           <div className="k-money">

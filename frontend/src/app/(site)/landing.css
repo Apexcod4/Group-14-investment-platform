@@ -8,12 +8,10 @@
 .k-land *, .k-land *::before, .k-land *::after { box-sizing: border-box; }
 .k-land a { color: inherit; text-decoration: none; }
 .k-land h1, .k-land h2, .k-land p, .k-land ul { margin: 0; padding: 0; list-style: none; }
-.k-land-page { position: relative; display: flex; flex-direction: column; min-height: 100vh; overflow: hidden; background: linear-gradient(135deg, #eaede4, #f3f4ef 50%, #dce8d9); }
+.k-land-page { position: relative; display: flex; flex-direction: column; min-height: 100vh; overflow: hidden; background: radial-gradient(120% 60% at 50% 0%, rgb(255 255 255 / 0.28), transparent 70%), linear-gradient(135deg, #d9ddd3, #e2e5dd 50%, #d5dccf); }
 .k-land-bg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .k-land-head, .k-land-main, .k-land-foot { position: relative; z-index: 1; width: 100%; max-width: 72rem; margin: 0 auto; padding-left: 2rem; padding-right: 2rem; }
 .k-land-head { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; padding-top: 1.25rem; padding-bottom: 1.25rem; }
-.k-land-brand { display: inline-flex; align-items: baseline; gap: 0.25rem; font: 700 26px/32px var(--head); letter-spacing: -0.03em; }
-.k-land-brand span { width: 10px; height: 10px; border-radius: 50%; background: var(--gold); }
 .k-land-head nav { display: flex; gap: 1.5rem; }
 .k-land-head nav a { color: var(--ink-muted); font-weight: 600; font-size: 13px; }
 .k-land-head nav a:hover { color: var(--ink); }
@@ -21,7 +19,7 @@
 .k-land-btn { display: inline-block; padding: 0.5rem 1rem; border: 1px solid transparent; border-radius: 14px; font: 600 13px/18px var(--text); text-align: center; transition: background 0.15s, color 0.15s; }
 .k-land-btn.light { border-color: var(--line); background: var(--card); }
 .k-land-btn.light:hover { background: var(--card-subtle); }
-.k-land-btn.dark { background: var(--obsidian); color: #fff; }
+.k-land-btn.dark { background: linear-gradient(180deg, #343a37 0%, var(--obsidian) 100%); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16), 0 1px 2px rgb(17 19 18 / 0.2); color: #fff; }
 .k-land-btn.dark:hover { background: var(--lime); color: var(--obsidian); }
 .k-land-btn.sage { background: var(--lime); color: var(--obsidian); }
 .k-land-btn.sage:hover { background: #a6cfa3; }
@@ -32,11 +30,9 @@
 
 .k-land-main { flex: 1; display: grid; gap: 1.5rem; padding-top: 1.5rem; padding-bottom: 1.5rem; align-content: start; }
 .k-land-hero { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 1.5rem; }
-.k-land-pitch { grid-column: span 7; display: flex; flex-direction: column; justify-content: space-between; gap: 2.5rem; min-height: 24rem; padding: 2rem; border-radius: 20px; background: var(--obsidian); color: #fff; }
+.k-land-pitch { grid-column: span 7; display: flex; flex-direction: column; justify-content: space-between; gap: 2.5rem; min-height: 24rem; padding: 2rem; border-radius: 20px; background: radial-gradient(110% 75% at 0% 0%, rgb(255 255 255 / 0.17), transparent 52%), linear-gradient(115deg, transparent 42%, rgb(255 255 255 / 0.05) 50%, transparent 58%), linear-gradient(155deg, #2a2f2c 0%, #161917 45%, #0c0e0d 100%); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16), 0 18px 40px -20px rgb(17 19 18 / 0.55); color: #fff; }
 .k-land-pitchtop { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .k-land-pill { padding: 0.25rem 0.875rem; border-radius: 99px; background: var(--lime); color: var(--obsidian); font-size: 12px; font-weight: 600; }
-.k-land .k-mascot-box { display: grid; place-items: center; flex-shrink: 0; width: 64px; height: 64px; border: 1px solid rgb(255 255 255 / 0.1); border-radius: 16px; background: rgb(148 194 145 / 0.15); }
-.k-land .k-mascot { width: 56px; height: 56px; }
 .k-land-copy { display: grid; gap: 0.75rem; }
 .k-land-copy h1 { font: 700 34px/40px var(--head); letter-spacing: -0.03em; text-wrap: balance; }
 .k-land-copy p { max-width: 60ch; color: rgb(255 255 255 / 0.75); font-size: 14px; line-height: 22px; text-wrap: pretty; }
@@ -81,10 +77,6 @@
   .k-land-copy h1 { font-size: 28px; line-height: 34px; }
   .k-land-foot { flex-direction: column; text-align: center; }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .k-land .k-mascot { animation: k-land-float 5s ease-in-out infinite; }
-}
-@keyframes k-land-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
 
 /* On a phone: a three-tile ticker strip and two compact feature cards */
 .k-land-markets { display: contents; }

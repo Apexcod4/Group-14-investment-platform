@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Mascot } from "@/components/app/Mascot";
 import { usePageTitle } from "@/components/app/PageTitle";
 import { completeLesson, listCompletedLessons, listLessons, type Lesson } from "@/lib/api";
 
@@ -77,9 +76,6 @@ export default function LessonPage() {
             </div>
             <p className="k-herotitle">{lesson.title}</p>
           </div>
-          <div className="k-mascot-box">
-            <Mascot variant="smile" />
-          </div>
         </div>
         <div className="k-meter">
           <div style={{ width: `${percent}%` }} />
@@ -118,9 +114,6 @@ export default function LessonPage() {
                 Guide {index + 1} of {lessons.length}
               </span>
               <h2>{lesson.category}</h2>
-            </div>
-            <div className="k-mascot-box">
-              <Mascot variant="smile" />
             </div>
           </div>
           <div className="k-desk">

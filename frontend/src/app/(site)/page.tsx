@@ -1,6 +1,6 @@
 import Link from "next/link";
+import { Logo } from "@/components/Logo";
 import { LandingActions } from "@/components/LandingActions";
-import { Mascot } from "@/components/app/Mascot";
 import type { Asset, AssetChange } from "@/lib/api";
 import { CLASS_LABEL, priceOf, signed } from "@/lib/markets";
 
@@ -35,26 +35,14 @@ export default async function Landing() {
   return (
     <div className="k-land-page">
       <svg className="k-land-bg" viewBox="0 0 1280 900" preserveAspectRatio="xMidYMid slice" fill="none" aria-hidden="true">
-        <defs>
-          <radialGradient id="landSage" cx="78%" cy="22%" r="48%">
-            <stop offset="0%" stopColor="#94c291" stopOpacity="0.22" />
-            <stop offset="100%" stopColor="#94c291" stopOpacity="0" />
-          </radialGradient>
-          <radialGradient id="landGold" cx="18%" cy="78%" r="40%">
-            <stop offset="0%" stopColor="#f5c52b" stopOpacity="0.14" />
-            <stop offset="100%" stopColor="#f5c52b" stopOpacity="0" />
-          </radialGradient>
-        </defs>
-        <rect width="1280" height="900" fill="url(#landSage)" />
-        <rect width="1280" height="900" fill="url(#landGold)" />
         <path d="M-80 680 C 220 540, 440 760, 740 580 C 980 440, 1120 520, 1340 340" stroke="#94c291" strokeOpacity="0.35" strokeWidth="1.5" />
         <path d="M160 -40 C 320 180, 620 120, 880 280 C 1080 395, 1180 220, 1340 120" stroke="#94c291" strokeOpacity="0.28" strokeWidth="1.5" />
         <circle cx="1080" cy="760" r="240" stroke="#94c291" strokeOpacity="0.22" strokeWidth="1" />
       </svg>
 
       <header className="k-land-head">
-        <Link href="/" className="k-land-brand">
-          Kernel<span aria-hidden="true" />
+        <Link href="/" className="k-logo k-land-brand">
+          <Logo size={44} />
         </Link>
         <nav aria-label="On this page">
           <a href="#how">How it works</a>
@@ -69,9 +57,6 @@ export default async function Landing() {
           <div className="k-land-pitch">
             <div className="k-land-pitchtop">
               <span className="k-land-pill">Simulated cash only</span>
-              <div className="k-mascot-box">
-                <Mascot variant="smile" />
-              </div>
             </div>
             <div className="k-land-copy">
               <h1>Practice investing before you risk a kobo.</h1>

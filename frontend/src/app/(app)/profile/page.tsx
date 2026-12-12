@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/app/Icon";
 import { labelCase } from "@/components/app/AppShell";
-import { Mascot } from "@/components/app/Mascot";
 import { useSession } from "@/components/Session";
 import { listPortfolios, updateGoals, updateProfile, type Account } from "@/lib/api";
 import { naira, wholeNaira } from "@/lib/format";
@@ -118,9 +117,6 @@ export default function ProfilePage() {
               <h2>{account.name}</h2>
               <p className="k-label">{account.email}</p>
             </div>
-          </div>
-          <div className="k-mascot-box">
-            <Mascot variant="smile" />
           </div>
         </div>
         <div className="k-identity-risk k-phone k-riskrow">

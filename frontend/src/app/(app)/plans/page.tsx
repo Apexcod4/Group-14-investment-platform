@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Mascot } from "@/components/app/Mascot";
+import { Icon } from "@/components/app/Icon";
 import { useSession } from "@/components/Session";
 import { changePlan, createPlan, listPlans, listPortfolios, type Frequency, type Plan, type PlanStatus, type Portfolio } from "@/lib/api";
 import { naira, wholeNaira, when } from "@/lib/format";
 import { monthlyAmount, runsWithin } from "@/lib/plans";
 import { validatePlan } from "@/lib/plan-rules";
+import { Term } from "@/components/app/Term";
 
 const STATUS: Record<PlanStatus, { label: string; chip: string }> = {
   ACTIVE: { label: "Active", chip: "gain" },
@@ -112,12 +113,11 @@ export default function PlansPage() {
         <div className="k-card dark k-hero">
           <div className="k-row">
             <div>
-              <span className="k-label">Monthly auto-invest pace</span>
+              <span className="k-label">
+                Monthly <Term k="auto-invest">auto-invest</Term> pace
+              </span>
               <p className="k-hero-value">{naira(Math.round(summary.pace))}</p>
               <span className="k-label">{summary.next ? `Next debit ${when(summary.next.nextRun)}` : "No debit scheduled"}</span>
-            </div>
-            <div className="k-mascot-box">
-              <Mascot variant="clock" />
             </div>
           </div>
           <button type="button" className="k-btn sage wide" onClick={() => setShowForm((s) => !s)} aria-expanded={showForm}>
@@ -280,8 +280,23 @@ export default function PlansPage() {
               })}
               {rows.length === 0 && (
                 <tr>
-                  <td colSpan={5} className="k-sub">
-                    No plans yet. Choose Create auto-invest plan to set up your first one.
+                  <td colSpan={5}>
+                    <div className="k-empty center">
+                      <span className="k-empty-icon">
+                        <Icon name="repeat" size={22} />
+                      </span>
+                      <p className="k-empty-title">No recurring plans yet</p>
+                      <p>{portfolios.length ? "Pick a portfolio, an amount and how often. Kernel buys for you on schedule from your wallet." : "Auto-invest adds to a portfolio on a schedule. Build a portfolio first, then come back to automate it."}</p>
+                      {portfolios.length ? (
+                        <button type="button" className="k-btn dark" onClick={() => setShowForm(true)}>
+                          Create your first plan
+                        </button>
+                      ) : (
+                        <Link href="/invest?tab=build" className="k-btn dark">
+                          Build a portfolio
+                        </Link>
+                      )}
+                    </div>
                   </td>
                 </tr>
               )}
@@ -341,8 +356,23 @@ export default function PlansPage() {
           );
         })}
         {rows.length === 0 && (
-          <div className="k-card k-plancard">
-            <p className="k-sub body">No plans yet. Choose Create auto-invest plan to set up your first one.</p>
+          <div className="k-card">
+            <div className="k-empty center">
+              <span className="k-empty-icon">
+                <Icon name="repeat" size={22} />
+              </span>
+              <p className="k-empty-title">No recurring plans yet</p>
+              <p>{portfolios.length ? "Pick a portfolio, an amount and how often. Kernel buys for you on schedule from your wallet." : "Auto-invest adds to a portfolio on a schedule. Build a portfolio first, then come back to automate it."}</p>
+              {portfolios.length ? (
+                <button type="button" className="k-btn dark" onClick={() => setShowForm(true)}>
+                  Create your first plan
+                </button>
+              ) : (
+                <Link href="/invest?tab=build" className="k-btn dark">
+                  Build a portfolio
+                </Link>
+              )}
+            </div>
           </div>
         )}
       </section>

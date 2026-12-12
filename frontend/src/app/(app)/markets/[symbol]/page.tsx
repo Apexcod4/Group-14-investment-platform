@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { Mascot } from "@/components/app/Mascot";
+import { NoHistory } from "@/components/app/NoHistory";
 import { getHistory, listAssetChanges, listAssets, listPortfolios, type Asset, type AssetChange, type PricePoint, type Portfolio } from "@/lib/api";
 import { day, naira } from "@/lib/format";
 import { CLASS_LABEL, priceOf, signed } from "@/lib/markets";
+import { Term } from "@/components/app/Term";
 
 /** Each range asks for a number of closing prices; the real number of trading days in it varies. */
 const RANGES = [
@@ -104,7 +105,6 @@ export default function AssetDetailPage() {
         <section aria-label="Price and chart" className="k-card dark k-pricecard">
           <div className="k-row">
             <div className="k-row left">
-              <Mascot variant="smile" />
               <div>
                 <span className="k-label">
                   {a.priceAsOf ? `Close, ${day(a.priceAsOf)}` : "Sample value"} / {a.name}
@@ -151,13 +151,18 @@ export default function AssetDetailPage() {
               </div>
             </>
           ) : (
-            <p className="k-label k-nochart">
-              {history === null
-                ? "Loading prices"
-                : isBond
-                  ? "Fixed income uses a sample price, so there is no price chart."
-                  : "There are not enough closing prices to draw this chart yet."}
-            </p>
+            history === null ? (
+              <p className="k-label k-nochart">Loading prices</p>
+            ) : (
+              <div className="k-empty center k-nochart">
+                <p className="k-empty-title">{isBond ? "No price chart for this product" : "Not enough prices for a chart yet"}</p>
+                <p>
+                  {isBond
+                    ? "Fixed income pays a steady yield on a sample price, so there is nothing to chart. The yield is shown on the right."
+                    : "The chart appears once Kernel has a few days of closing prices. You can still buy at today's price."}
+                </p>
+              </div>
+            )
           )}
 
           {!isBond && (
@@ -201,15 +206,22 @@ export default function AssetDetailPage() {
             <span className="k-label">{Number(data.position.units.toFixed(4))} units</span>
           </div>
         ) : (
-          <p className="k-sub body k-desk">You don&apos;t hold {a.symbol} yet.</p>
+          <div className="k-empty small k-desk">
+            <p className="k-empty-title">You don&apos;t hold {a.symbol} yet</p>
+            <p>Buy any amount to start a position. It will show here with its value and units.</p>
+          </div>
         )}
         <div className="k-tiles two k-desk">
           <div>
-            <span className="k-label">Since last close</span>
-            <p className="k-title">{data.change ? signed(data.change.changePercent) : "No history"}</p>
+            <span className="k-label">
+              <Term k="since-close" />
+            </span>
+            <p className="k-title">{data.change ? signed(data.change.changePercent) : <NoHistory />}</p>
           </div>
           <div>
-            <span className="k-label">{isBond ? "Yield" : "Dividend yield"}</span>
+            <span className="k-label">
+              <Term k="yield">{isBond ? "Yield" : "Dividend yield"}</Term>
+            </span>
             <p className="k-title">{(a.dividendYield * 100).toFixed(2)}%</p>
           </div>
         </div>

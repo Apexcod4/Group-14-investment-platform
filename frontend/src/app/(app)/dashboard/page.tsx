@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Icon } from "@/components/app/Icon";
+import { NoHistory } from "@/components/app/NoHistory";
 import { labelCase } from "@/components/app/AppShell";
-import { Mascot } from "@/components/app/Mascot";
 import { useSession } from "@/components/Session";
 import {
   createWallet,
@@ -23,6 +23,7 @@ import {
 import { day, naira, wholeNaira } from "@/lib/format";
 import { CLASS_LABEL, priceOf as price, signed } from "@/lib/markets";
 import { monthlyAmount } from "@/lib/plans";
+import { Term } from "@/components/app/Term";
 
 interface Data {
   portfolios: Portfolio[];
@@ -111,11 +112,7 @@ export default function DashboardPage() {
 
   if (!data || !view || !account) return <div className="k-dash" aria-busy="true" />;
 
-  const best = data.portfolios.length
-    ? data.portfolios.reduce((a, b) => (ret(b) > ret(a) ? b : a))
-    : null;
-  const top = data.portfolios.slice(0, 6);
-  const biggest = Math.max(1, ...top.map((p) => p.value));
+  const split = splitRows(data.portfolios);
   const nextPortfolio = view.next ? data.portfolios.find((p) => p.id === view.next!.portfolioId) : undefined;
   const hasPortfolio = data.portfolios.length > 0;
   const goalSet = account.targetAmount > 0;
@@ -126,14 +123,13 @@ export default function DashboardPage() {
       <section aria-label="Key figures" className="k-kpis">
         <div className="k-card dark k-hero">
           <div className="k-row">
-            <span className="k-label">Total portfolio value</span>
+            <span className="k-label">
+              <Term k="portfolio-value" />
+            </span>
             {view.asOf && <span className="k-label">Close, {day(view.asOf)}</span>}
           </div>
           <div className="k-row">
             <p className="k-hero-value">{naira(view.value)}</p>
-            <div className="k-mascot-box">
-              <Mascot />
-            </div>
           </div>
           <div className="k-row">
             {hasPortfolio ? (
@@ -173,7 +169,9 @@ export default function DashboardPage() {
 
         <div className="k-card k-cash k-desk">
           <div className="k-row">
-            <span className="k-label">Available cash</span>
+            <span className="k-label">
+              <Term k="available-cash" />
+            </span>
             <span className="k-dot">
               <Icon name="wallet" size={18} />
             </span>
@@ -207,9 +205,22 @@ export default function DashboardPage() {
         </div>
 
         <div className="k-card k-auto k-desk">
-          <span className="k-label">Auto-invest per month</span>
-          <p className="k-big">{wholeNaira(view.active.reduce((s, p) => s + monthlyAmount(p), 0))}</p>
-          <span className={`k-chip ${view.active.length ? "gain" : "quiet"}`}>{view.active.length} active</span>
+          <span className="k-label">
+            <Term k="auto-invest">Auto-invest</Term> per month
+          </span>
+          {view.active.length ? (
+            <>
+              <p className="k-big">{wholeNaira(view.active.reduce((s, p) => s + monthlyAmount(p), 0))}</p>
+              <span className="k-chip gain">{view.active.length} active</span>
+            </>
+          ) : (
+            <>
+              <p className="k-big">Off</p>
+              <Link href="/plans" className="k-link">
+                Start a plan
+              </Link>
+            </>
+          )}
         </div>
 
         <Link href="/profile" className="k-card dark k-goalmini k-phone">
@@ -226,7 +237,9 @@ export default function DashboardPage() {
         </Link>
 
         <div className="k-card lime k-return">
-          <span className="k-label strong">Return so far</span>
+          <span className="k-label strong">
+            <Term k="return">Return so far</Term>
+          </span>
           <p className="k-big">{hasPortfolio ? signed(view.returnPercent) : "None yet"}</p>
           <span className="k-label tight">{hasPortfolio ? `On ${wholeNaira(view.invested)} invested` : "Buy a portfolio to start"}</span>
         </div>
@@ -234,29 +247,56 @@ export default function DashboardPage() {
 
       <section aria-label="Portfolios and plans" className="k-mid">
         <div className="k-card k-chart">
-          <div>
-            <h2>Your portfolios</h2>
-            <p className="k-sub">Current value of each one. The green bar is doing best.</p>
-          </div>
-          {hasPortfolio ? (
-            <ul className="k-bars" style={{ gridTemplateColumns: `repeat(${top.length}, minmax(0, 1fr))` }}>
-              {top.map((p) => (
-                <li key={p.id}>
-                  <span className="k-bar-pct">{signed(ret(p))}</span>
-                  <div className="k-bar-track">
-                    <div className={`k-bar ${best && p.id === best.id ? "best" : ""}`} style={{ height: `${Math.max(6, (p.value / biggest) * 100)}%` }} />
-                  </div>
-                  <span className="k-bar-name" title={`${p.name}: ${naira(p.value)}`}>
-                    {p.name}
-                  </span>
-                </li>
-              ))}
-            </ul>
+          {split ? (
+            <>
+              <div className="k-chart-head">
+                <div>
+                  <h2>{split.title}</h2>
+                  <p className="k-sub">{split.subtitle}</p>
+                </div>
+                <span className="k-chip quiet">{split.count}</span>
+              </div>
+              <ul className="k-split">
+                {split.rows.map((r) => {
+                  const share = split.total > 0 ? (r.value / split.total) * 100 : 0;
+                  return (
+                    <li key={r.key}>
+                      <span className="k-split-name">
+                        <strong>{r.name}</strong>
+                        <small>
+                          {r.sub} · {share.toFixed(0)}% of total
+                        </small>
+                      </span>
+                      <span className="k-split-fig">
+                        <strong>{wholeNaira(r.value)}</strong>
+                        <span className={`k-chip ${tone(r.ret)}`}>{signed(tone(r.ret) === "quiet" ? 0 : r.ret)}</span>
+                      </span>
+                      <div className="k-split-track" aria-hidden="true">
+                        <div className={r.key === split.bestKey ? "best" : ""} style={{ width: `${share}%` }} />
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+              <div className="k-chart-foot">
+                <span className="k-sub">
+                  {split.hidden > 0 ? `And ${split.hidden} more. ` : ""}
+                  {split.bestKey !== null ? "The green bar has the best return." : "Bars show each one's share of the total."}
+                </span>
+                <Link href="/portfolio" className="k-link">
+                  View portfolio
+                </Link>
+              </div>
+            </>
           ) : (
-            <div className="k-empty">
-              <p>You have no portfolio yet.</p>
-              <Link href="/invest" className="k-btn dark">
-                Build your first portfolio
+            <div className="k-empty center">
+              <span className="k-empty-icon">
+                <Icon name="pie" size={22} />
+              </span>
+              <p className="k-empty-title">No portfolio yet</p>
+              <p>Tell Kernel your budget and it suggests a starter mix, or pick assets yourself.</p>
+              <Link href="/invest?tab=build" className="k-btn dark">
+                Build my first portfolio
               </Link>
             </div>
           )}
@@ -265,8 +305,11 @@ export default function DashboardPage() {
         <div className="k-stack k-desk">
           <div className="k-card dark k-risk">
             <div>
-              <span className="k-label">Risk profile</span>
+              <span className="k-label">
+                <Term k="risk-profile" />
+              </span>
               <p className="k-mid-value">{account.riskProfile ? labelCase(account.riskProfile) : "Not set yet"}</p>
+              {!account.riskProfile && <p className="k-label">Five quick questions tune the mix Kernel suggests for you.</p>}
               <Link href="/invest?tab=build" className="k-accent-link">
                 {account.riskProfile ? "Retake the quiz" : "Take the risk quiz"}
               </Link>
@@ -288,8 +331,9 @@ export default function DashboardPage() {
               </div>
             ) : (
               <div className="k-empty small">
-                <p>No active plans.</p>
-                <Link href="/plans" className="k-link">
+                <p className="k-empty-title">Nothing scheduled</p>
+                <p>A plan invests a set amount for you every week or month, so you never have to time the market.</p>
+                <Link href="/plans" className="k-btn dark small">
                   Set up auto-invest
                 </Link>
               </div>
@@ -369,7 +413,7 @@ export default function DashboardPage() {
                     ) : a.assetClass === "FIXED_INCOME" ? (
                       <span className="k-chip quiet">{(a.dividendYield * 100).toFixed(1)}% a year</span>
                     ) : (
-                      <span className="k-sub">Not enough history</span>
+                      <NoHistory />
                     )}
                   </td>
                   <td className="r">
@@ -392,6 +436,50 @@ export default function DashboardPage() {
       </section>
     </div>
   );
+}
+
+const tone = (pct: number) => (Math.abs(pct) < 0.005 ? "quiet" : pct > 0 ? "gain" : "loss");
+
+interface SplitRow {
+  key: string;
+  name: string;
+  sub: string;
+  value: number;
+  ret: number;
+}
+
+/**
+ * Rows for the "where your money is" card. With several portfolios, one row each; with just one, its holdings,
+ * since a single bar would say nothing. Shows the five largest and marks the best return when there is a clear winner.
+ */
+function splitRows(portfolios: Portfolio[]) {
+  if (portfolios.length === 0) return null;
+  const single = portfolios.length === 1 ? portfolios[0]! : null;
+  const all: SplitRow[] = single
+    ? single.holdings.map((h) => {
+        const cost = h.averageCostNaira * h.units;
+        return { key: h.symbol, name: h.symbol, sub: h.name, value: h.valueNaira, ret: cost > 0 ? ((h.valueNaira - cost) / cost) * 100 : 0 };
+      })
+    : portfolios.map((p) => ({
+        key: String(p.id),
+        name: p.name,
+        sub: `${p.holdings.length} ${p.holdings.length === 1 ? "holding" : "holdings"}`,
+        value: p.value,
+        ret: ret(p),
+      }));
+  all.sort((a, b) => b.value - a.value);
+  const rows = all.slice(0, 5);
+  const leader = all.reduce((a, b) => (b.ret > a.ret ? b : a));
+  const clearWinner = all.length > 1 && leader.ret >= 0.005 && all.filter((r) => r.ret === leader.ret).length === 1;
+  return {
+    title: single ? single.name : "Your portfolios",
+    subtitle: single ? "Where this portfolio's money sits." : "How your invested money is split.",
+    count: single ? `${all.length} ${all.length === 1 ? "holding" : "holdings"}` : `${all.length} portfolios`,
+    rows,
+    hidden: all.length - rows.length,
+    total: all.reduce((s, r) => s + r.value, 0),
+    bestKey: clearWinner && rows.some((r) => r.key === leader.key) ? leader.key : null,
+  };
 }
 
 const compactNaira = (n: number) => (n >= 1000 ? `₦${(n / 1000).toFixed(1).replace(/\.0$/, "")}k` : wholeNaira(n));

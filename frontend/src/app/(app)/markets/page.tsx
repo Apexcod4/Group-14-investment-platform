@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Icon } from "@/components/app/Icon";
-import { Mascot } from "@/components/app/Mascot";
+import { NoHistory } from "@/components/app/NoHistory";
 import { getFx, listAssetChanges, listAssets, type Asset, type AssetChange } from "@/lib/api";
 import { day, naira } from "@/lib/format";
 import { CLASS_LABEL, priceOf, signed } from "@/lib/markets";
+import { Term } from "@/components/app/Term";
 
 type Tab = "ALL" | Asset["assetClass"];
 type PhoneTab = "ALL" | "NG_STOCK" | "US" | "FIXED_INCOME";
@@ -125,11 +126,12 @@ export default function MarketsPage() {
               </>
             )}
           </div>
-          <Mascot variant="smile" />
         </div>
 
         <div className="k-card k-breadth k-desk">
-          <span className="k-label">Since the last close</span>
+          <span className="k-label">
+            <Term k="since-close">Since the last close</Term>
+          </span>
           <p className="k-big">
             {view.up} up, {view.down} down
           </p>
@@ -204,7 +206,7 @@ export default function MarketsPage() {
                     ) : a.assetClass === "FIXED_INCOME" ? (
                       <span className="k-chip quiet">{(a.dividendYield * 100).toFixed(1)}% a year</span>
                     ) : (
-                      <span className="k-sub">Not enough history</span>
+                      <NoHistory />
                     )}
                   </td>
                   <td className="r">

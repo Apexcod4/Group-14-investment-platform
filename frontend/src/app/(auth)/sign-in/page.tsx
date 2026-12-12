@@ -2,9 +2,9 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
-import { Mascot } from "@/components/app/Mascot";
 import { useSession } from "@/components/Session";
 import { login, register } from "@/lib/api";
+import { Logo } from "@/components/Logo";
 
 export default function SignInPage() {
   return (
@@ -18,7 +18,7 @@ function SignIn() {
   const router = useRouter();
   const params = useSearchParams();
   const { account, setAccount } = useSession();
-  // The landing page's "Get started" link opens the create-account tab.
+  // The landing page's "Start practicing free" link opens the create-account tab.
   const [mode, setMode] = useState<"sign-in" | "register">(params.get("mode") === "register" ? "register" : "sign-in");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -56,8 +56,8 @@ function SignIn() {
   return (
     <div className="k-app k-auth">
       <header className="k-auth-bar">
-        <span className="k-brand">
-          Kernel<span aria-hidden="true" />
+        <span className="k-logo k-brand">
+          <Logo size={40} />
         </span>
         <span className="k-badge">Simulated investing</span>
       </header>
@@ -66,9 +66,6 @@ function SignIn() {
         <section aria-label="About Kernel" className="k-card dark k-auth-brand">
           <div className="k-auth-top">
             <span className="k-chip lime">Practice naira</span>
-            <div className="k-mascot-box">
-              <Mascot variant="smile" />
-            </div>
           </div>
           <div className="k-auth-copy">
             <h1>Learn investing, risk-free.</h1>

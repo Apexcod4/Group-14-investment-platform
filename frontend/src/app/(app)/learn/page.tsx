@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Mascot } from "@/components/app/Mascot";
 import { listCompletedLessons, listLessons, type Lesson } from "@/lib/api";
 
 interface Data {
@@ -65,9 +64,6 @@ export default function LearnPage() {
                 {finished} of {lessons.length} {lessons.length === 1 ? "guide" : "guides"} finished
                 <span className="k-pct"> · {percent}%</span>
               </p>
-            </div>
-            <div className="k-mascot-box">
-              <Mascot variant="smile" />
             </div>
           </div>
           <div className="k-meter" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} aria-label="Guides finished">

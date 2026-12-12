@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Mascot } from "@/components/app/Mascot";
 import { createWallet, fundWallet, getWallet, type Wallet } from "@/lib/api";
 import { naira } from "@/lib/format";
+import { Term } from "@/components/app/Term";
 
 const MIN_FUNDING = 100;
 const QUICK = [5000, 10000, 25000, 50000];
@@ -84,20 +84,25 @@ export default function AddMoneyPage() {
               </button>
             ))}
           </div>
-          <p className="k-sub">Both options are simulated. No real money moves.</p>
+          <p className="k-sub">
+            Both options are simulated. No real money moves: it&apos;s <Term k="practice-naira">practice naira</Term>.
+          </p>
         </fieldset>
 
         {added && (
-          <div role="status" className="k-success">
-            Added {naira(added.amount)}. Your balance is now {naira(added.balance)}.{" "}
-            <Link href="/invest" className="k-link">
-              Invest it
-            </Link>{" "}
-            or{" "}
-            <Link href="/wallet" className="k-link">
-              go back to your wallet
-            </Link>
-            .
+          <div role="status" className="k-success k-next-note">
+            <strong>
+              Added {naira(added.amount)}. Your balance is now {naira(added.balance)}.
+            </strong>
+            <p>What happens next: the money is in your wallet and ready to use. Buy an asset with it, or keep it there for your auto-invest plans.</p>
+            <span className="k-row left">
+              <Link href="/invest" className="k-link">
+                Invest it
+              </Link>
+              <Link href="/wallet" className="k-link">
+                Back to wallet
+              </Link>
+            </span>
           </div>
         )}
         {error && (
@@ -124,9 +129,6 @@ export default function AddMoneyPage() {
             <span className="k-desk">+</span>
             {naira(valid ? amt : 0)}
           </p>
-          <div className="k-mascot-box">
-            <Mascot variant="wallet" />
-          </div>
         </div>
         <div className="k-newbal">
           <span className="k-label">New wallet balance</span>
@@ -138,7 +140,9 @@ export default function AddMoneyPage() {
             <dd>{naira(balance)}</dd>
           </div>
           <div>
-            <dt className="k-label">Simulated fee</dt>
+            <dt className="k-label">
+              Simulated <Term k="fee">fee</Term>
+            </dt>
             <dd>{naira(0)}</dd>
           </div>
           <div>
