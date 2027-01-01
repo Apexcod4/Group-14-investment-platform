@@ -1,3 +1,5 @@
+import { forgetPages } from "./snapshots";
+
 export type Frequency = "WEEKLY" | "MONTHLY";
 export type PlanStatus = "ACTIVE" | "PAUSED" | "SUSPENDED" | "COMPLETED" | "CANCELLED";
 
@@ -79,6 +81,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     }
     throw new Error(message);
   }
+  // A change (a purchase, a top-up) makes remembered pages out of date. Suggestions are sent as a POST but change nothing.
+  if (write && !path.startsWith("/api/recommendations")) forgetPages();
   if (res.status === 204) return undefined as T;
   return res.json() as Promise<T>;
 }
@@ -170,14 +174,34 @@ export const submitRisk = (answers: number[]) =>
 export const recommend = (amount: number, riskLimit?: number) =>
   request<Recommendation>("/api/recommendations", { method: "POST", body: JSON.stringify({ amount, riskLimit }) });
 
+/** The landing-page taste of the engine for visitors: one option, its largest holdings, and what was held back. */
+export interface GuestPreview {
+  amount: number;
+  option: string;
+  riskLevel: string;
+  reason: string;
+  items: { symbol: string; name: string; amount: number; sharePercent: number; risk: number }[];
+  cashKept: number;
+  moreHoldings: number;
+  moreOptions: number;
+  notice: string;
+}
+
+export const GUEST_MIN = 5000;
+export const GUEST_MAX = 1000000;
+
+export const previewRecommendation = (amount: number) =>
+  request<GuestPreview>("/api/recommendations/preview", { method: "POST", body: JSON.stringify({ amount }) });
+
 export const getWallet = () => request<Wallet>("/api/wallet");
 
 export const createWallet = () => request<Wallet>("/api/wallet/create", { method: "POST" });
 
 export const fundWallet = (amount: number) => request<unknown>(`/api/wallet/fund?amount=${amount}`, { method: "POST" });
 
-export const buyPortfolio = (name: string, items: { symbol: string; amount: number }[]) =>
-  request<Portfolio>("/api/portfolios", { method: "POST", body: JSON.stringify({ name, items }) });
+/** `ownPick` is true when the member chose the asset, so wallet activity doesn't say Kernel built it. */
+export const buyPortfolio = (name: string, items: { symbol: string; amount: number }[], ownPick = false) =>
+  request<Portfolio>("/api/portfolios", { method: "POST", body: JSON.stringify({ name, items, ownPick }) });
 
 export const listPortfolios = () => request<Portfolio[]>("/api/portfolios");
 

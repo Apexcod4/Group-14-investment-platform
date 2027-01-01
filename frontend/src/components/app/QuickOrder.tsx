@@ -4,13 +4,13 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { buyPortfolio, getFx, getWallet, listAssets, type Asset, type Portfolio, type Wallet } from "@/lib/api";
 import { naira, wholeNaira } from "@/lib/format";
-import { CLASS_LABEL } from "@/lib/markets";
+import { CLASS_LABEL, MIN_ORDER } from "@/lib/markets";
 import { AssetPicker } from "./AssetPicker";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { Loading } from "./Loading";
 import { Term } from "./Term";
 
 const CHIPS = [2500, 5000, 10000, 25000];
-const MIN_ORDER = 1000;
 /** Orders at or above this, or above half the wallet, ask "are you sure?" first. */
 const BIG_ORDER = 50000;
 const MARKET: Record<Asset["assetClass"], string> = { NG_STOCK: "NGX", US_STOCK: "US", ETF: "US ETF", FIXED_INCOME: "Bond" };
@@ -77,7 +77,7 @@ export function QuickOrder({ initialSymbol }: { initialSymbol: string | null }) 
     setDone(null);
     setBusy(true);
     try {
-      const p: Portfolio = await buyPortfolio(`${asset.symbol} order`, [{ symbol: asset.symbol, amount: amt }]);
+      const p: Portfolio = await buyPortfolio(`${asset.symbol} order`, [{ symbol: asset.symbol, amount: amt }], true);
       const fresh = await getWallet().catch(() => null);
       if (fresh) setWallet(fresh);
       setDone({ symbol: asset.symbol, name: asset.name, units: p.holdings[0]?.units ?? estimate, spent: amt, left: fresh?.balance ?? balance - amt });
@@ -88,7 +88,7 @@ export function QuickOrder({ initialSymbol }: { initialSymbol: string | null }) 
     }
   }
 
-  if (assets === null || wallet === undefined) return <div className="k-invest" aria-busy="true" />;
+  if (assets === null || wallet === undefined) return <Loading />;
 
   if (assets.length === 0) {
     return (
@@ -174,7 +174,7 @@ export function QuickOrder({ initialSymbol }: { initialSymbol: string | null }) 
               Bought {units(done.units)} units of {done.symbol} for {naira(done.spent)}.
             </strong>
             <p>
-              What happens next: your {done.name} units are now in your Portfolio, where you can watch their value move with each daily close.
+              What happens next: your {done.name} units are now in your Portfolio, where you can check what they&apos;re worth.
               Your wallet has {naira(done.left)} left for your next order.
             </p>
             <span className="k-row left">
@@ -211,7 +211,7 @@ export function QuickOrder({ initialSymbol }: { initialSymbol: string | null }) 
         )}
 
         <div className="k-walletrow">
-          <span className="k-label">Wallet balance</span>
+          <span className="k-label">Wallet cash</span>
           <strong>{wallet ? naira(wallet.balance) : "No wallet yet"}</strong>
         </div>
 
@@ -260,7 +260,7 @@ export function QuickOrder({ initialSymbol }: { initialSymbol: string | null }) 
           </div>
           <div className="k-desk">
             <dt className="k-label">
-              <Term k="available-cash">Wallet available</Term>
+              <Term k="available-cash" />
             </dt>
             <dd>{wallet ? naira(wallet.balance) : "No wallet yet"}</dd>
           </div>

@@ -8,7 +8,7 @@ export const GLOSSARY = {
     text: "What everything you own is worth at today's prices. It rises and falls with the market.",
   },
   "available-cash": {
-    title: "Available cash",
+    title: "Wallet cash",
     text: "Practice naira in your wallet that isn't invested yet. Use it to buy assets, or let auto-invest use it.",
   },
   "due-auto-invest": {
@@ -37,7 +37,7 @@ export const GLOSSARY = {
   },
   close: {
     title: "Last close",
-    text: "The price an asset ended at when its market last closed for the day. Kernel uses end-of-day prices, not live ones.",
+    text: "The price an asset ended at when its market last closed for the day. Kernel uses these when it has them, and never live prices.",
   },
   "since-close": {
     title: "Since last close",

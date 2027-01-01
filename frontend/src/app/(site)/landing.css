@@ -42,16 +42,48 @@
 .k-land-card.soft { background: #dce8d9; }
 .k-land-card h2 { font: 700 18px/24px var(--head); letter-spacing: -0.02em; }
 .k-land-card > p { color: var(--ink-muted); text-wrap: pretty; }
-.k-land-mix { grid-column: span 5; align-content: space-between; gap: 1.25rem; }
+.k-land-try { grid-column: span 5; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 1rem; min-width: 0; scroll-margin-top: 1rem; }
+.k-land-try > .k-land-row { flex-wrap: wrap; row-gap: 0.375rem; }
+.k-land-try .k-land-tag { white-space: nowrap; }
+.k-land-lead { margin-top: -0.5rem !important; color: var(--ink-muted); text-wrap: pretty; }
+.k-try-form { display: grid; gap: 0.5rem; }
+.k-try-field { display: flex; align-items: center; gap: 0.5rem; padding: 0.375rem 0.375rem 0.375rem 0.875rem; border: 1px solid var(--line); border-radius: 16px; background: var(--canvas); }
+.k-try-field:focus-within { border-color: var(--ink); }
+.k-try-field > span { font: 600 18px/24px var(--head); color: var(--ink-muted); }
+.k-try-field input { flex: 1; width: 100%; min-width: 0; border: 0; background: transparent; font: 600 18px/24px var(--head); color: var(--ink); font-variant-numeric: tabular-nums; outline: none; }
+.k-try-field .k-land-btn { flex: none; cursor: pointer; }
+.k-try-field .k-land-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.k-try-field .k-land-btn:disabled:hover { background: linear-gradient(180deg, #343a37 0%, var(--obsidian) 100%); color: #fff; }
+.k-try-quick { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.k-try-quick button { padding: 0.25rem 0.75rem; border: 1px solid var(--line); border-radius: 99px; background: var(--card); font: 600 12px/18px var(--text); color: var(--ink); cursor: pointer; }
+.k-try-quick button:hover { background: var(--card-subtle); }
+.k-try-quick button.on { border-color: var(--obsidian); background: var(--obsidian); color: #fff; }
+.k-try-warn { color: var(--loss) !important; }
+.k-try-out { display: grid; gap: 0.875rem; }
+.k-try-empty { display: grid; gap: 0.75rem; padding: 1rem; border: 1px dashed #c6cbbf; border-radius: 14px; background: var(--canvas); }
+.k-try-empty .k-land-bar div { background: #dfe2d9; }
+.k-land-hero > .k-land-pitch { align-self: start; }
+@media (min-width: 961px) { .k-land-pitch { min-height: 26.5rem; } }
+.k-try-locked { background: repeating-linear-gradient(135deg, #cfd3c9 0 4px, #e4e7df 4px 8px); }
+.k-try-cash { background: #dce8d9; }
+.k-try-list { display: grid; font-variant-numeric: tabular-nums; }
+.k-try-list li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.75rem; padding: 0.5rem 0; border-bottom: 1px solid var(--line); }
+.k-try-list li:last-child { border-bottom: 0; }
+.k-try-dot { width: 0.625rem; height: 0.625rem; border-radius: 99px; }
+.k-try-dot.k-try-cash { box-shadow: inset 0 0 0 1px #b9cdb5; }
+.k-try-amt { font-weight: 600; }
+.k-try-more { display: flex; align-items: flex-start; gap: 0.625rem; padding: 0.75rem 0.875rem; border: 1px dashed #c6cbbf; border-radius: 14px; background: var(--canvas); color: var(--ink-muted); font-size: 13px; line-height: 18px; }
+.k-try-more svg { flex: none; margin-top: 1px; color: var(--ink); }
+.k-try-cta { width: 100%; }
+.k-try-result { grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 2rem; }
+.k-try-side { display: grid; gap: 0.875rem; }
+@media (max-width: 760px) { .k-try-result { grid-template-columns: minmax(0, 1fr); gap: 1rem; } }
 .k-land-row { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
 .k-land-tag { padding: 0.125rem 0.625rem; border-radius: 99px; background: #dce8d9; font-size: 12px; font-weight: 600; }
 .k-land-sample { display: grid; gap: 0.75rem; padding: 1rem; border: 1px solid var(--line); border-radius: 14px; background: var(--canvas); }
 .k-land-muted { color: var(--ink-muted); font-size: 12px; line-height: 16px; }
 .k-land-bar { display: flex; gap: 4px; height: 0.75rem; overflow: hidden; border-radius: 99px; }
 .k-land-bar div { height: 100%; }
-.k-land-mix ul { display: grid; font-variant-numeric: tabular-nums; }
-.k-land-mix li { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.5rem 0; border-bottom: 1px solid var(--line); }
-.k-land-mix li:last-child { border-bottom: 0; }
 .k-land-sym { font: 600 15px/20px var(--head); letter-spacing: -0.01em; }
 .k-land-chip { padding: 0.125rem 0.625rem; border-radius: 99px; background: #dce8d9; font-size: 12px; font-weight: 600; white-space: nowrap; }
 .k-land-chip.gain { background: var(--gain-bg); color: var(--gain); }
@@ -62,12 +94,12 @@
 .k-land-icon { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 14px; background: #dce8d9; }
 .k-land-icon.dark { background: var(--obsidian); color: var(--lime); }
 .k-land-icon.quiet { background: var(--card-subtle); }
-.k-land #markets, .k-land #learn { scroll-margin-top: 1rem; }
+.k-land #markets, .k-land #learn, .k-land #try { scroll-margin-top: 1rem; }
 
 .k-land-foot { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-top: 1.25rem; padding-bottom: 1.25rem; border-top: 1px solid var(--line); color: var(--ink-muted); font-size: 12px; }
 
 @media (max-width: 960px) {
-  .k-land-pitch, .k-land-mix { grid-column: span 12; }
+  .k-land-pitch, .k-land-try { grid-column: span 12; }
   .k-land-features { grid-template-columns: minmax(0, 1fr); }
   .k-land-head nav { display: none; }
 }
@@ -83,7 +115,6 @@
 .k-land-ticker { display: none; }
 @media (max-width: 600px) {
   .k-land-markets { display: block; grid-column: span 12; }
-  .k-land-mix { display: none; }
   .k-land-ticker { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.625rem; }
   .k-land-tile { display: grid; gap: 0.25rem; align-content: start; padding: 0.75rem; border: 1px solid var(--line); border-radius: 20px; background: var(--card); font-variant-numeric: tabular-nums; }
   .k-land-move { font-size: 12px; line-height: 16px; font-weight: 600; }
@@ -102,4 +133,6 @@
   .k-land-pitch { gap: 1.25rem; padding: 1.25rem; }
   .k-land-cta { flex-direction: column; gap: 0.625rem; }
   .k-land-cta .k-land-btn { width: 100%; padding: 0.75rem 1rem; }
+  .k-land-try { padding: 1.25rem; }
+  .k-try-field input, .k-try-field > span { font-size: 16px; }
 }

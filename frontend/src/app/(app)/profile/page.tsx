@@ -3,13 +3,20 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/app/Icon";
+import { Loading } from "@/components/app/Loading";
 import { labelCase } from "@/components/app/AppShell";
 import { useSession } from "@/components/Session";
 import { listPortfolios, updateGoals, updateProfile, type Account } from "@/lib/api";
 import { naira, wholeNaira } from "@/lib/format";
+import { RISK_LIMIT, shownLimit } from "@/lib/markets";
+import { usePageData } from "@/lib/usePageData";
 
-/** Highest asset risk (of 10) used for each quiz result, as on the Invest screen. */
-const RISK_LIMIT: Record<string, number> = { CONSERVATIVE: 4, MODERATE: 7, GROWTH: 10 };
+/** What all of the member's portfolios are worth now. */
+const loadInvested = (shown: number | null) =>
+  listPortfolios().then(
+    (ps) => ps.reduce((s, p) => s + p.value, 0),
+    () => shown ?? 0,
+  );
 const EXPERIENCE: { value: Account["experience"]; label: string }[] = [
   { value: "BEGINNER", label: "Beginner" },
   { value: "INTERMEDIATE", label: "Some experience" },
@@ -28,7 +35,7 @@ const months = (n: number) => (n % 12 === 0 && n >= 12 ? `${n / 12} ${n === 12 ?
 
 export default function ProfilePage() {
   const { account, setAccount, signOut } = useSession();
-  const [invested, setInvested] = useState<number | null>(null);
+  const { data: invested } = usePageData("profile", loadInvested);
   const [editing, setEditing] = useState(false);
   const [goal, setGoal] = useState("");
   const [target, setTarget] = useState("");
@@ -41,18 +48,12 @@ export default function ProfilePage() {
   const [saved, setSaved] = useState<string | null>(null);
 
   useEffect(() => {
-    listPortfolios()
-      .then((ps) => setInvested(ps.reduce((s, p) => s + p.value, 0)))
-      .catch(() => setInvested(0));
-  }, []);
-
-  useEffect(() => {
     if (!account) return;
     setName(account.name);
     setExperience(account.experience);
   }, [account]);
 
-  if (!account || invested === null) return <div className="k-dash" aria-busy="true" />;
+  if (!account || invested === null) return <Loading />;
 
   const hasGoal = account.targetAmount > 0;
   const percent = hasGoal ? Math.min(100, Math.round((invested / account.targetAmount) * 100)) : 0;
@@ -133,7 +134,7 @@ export default function ProfilePage() {
             <span className="k-label">Risk profile</span>
             <span className="k-chip lime">{risk ? labelCase(risk) : "Not set"}</span>
           </div>
-          <p className="k-label">{risk ? `Suggestions use assets up to risk ${RISK_LIMIT[risk] ?? 10} of 10.` : "Take the quiz to tune your asset mix."}</p>
+          <p className="k-label">{risk ? `Suggestions use assets up to risk ${shownLimit(RISK_LIMIT[risk] ?? 10)} of 5.` : "Take the quiz to tune your asset mix."}</p>
           <Link href="/invest?tab=build&retake=1" className="k-btn light wide">
             {risk ? "Retake risk quiz" : "Take risk quiz"}
           </Link>

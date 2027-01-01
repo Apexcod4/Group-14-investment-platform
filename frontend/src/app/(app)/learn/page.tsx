@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { Loading } from "@/components/app/Loading";
 import { listCompletedLessons, listLessons, type Lesson } from "@/lib/api";
+import { settled, usePageData } from "@/lib/usePageData";
 
 interface Data {
   lessons: Lesson[];
@@ -10,26 +12,20 @@ interface Data {
   failed: boolean;
 }
 
+async function load(shown: Data | null): Promise<Data> {
+  const [lessons, done] = await Promise.allSettled([listLessons(), listCompletedLessons()]);
+  return {
+    lessons: settled(lessons, shown?.lessons, []),
+    done: done.status === "fulfilled" ? new Set(done.value) : (shown?.done ?? new Set()),
+    failed: lessons.status === "rejected",
+  };
+}
+
 export default function LearnPage() {
-  const [data, setData] = useState<Data | null>(null);
+  const { data } = usePageData("learn", load);
   const [topic, setTopic] = useState("All");
 
-  useEffect(() => {
-    let live = true;
-    Promise.allSettled([listLessons(), listCompletedLessons()]).then(([lessons, done]) => {
-      if (!live) return;
-      setData({
-        lessons: lessons.status === "fulfilled" ? lessons.value : [],
-        done: new Set(done.status === "fulfilled" ? done.value : []),
-        failed: lessons.status === "rejected",
-      });
-    });
-    return () => {
-      live = false;
-    };
-  }, []);
-
-  if (!data) return <div className="k-dash" aria-busy="true" />;
+  if (!data) return <Loading />;
 
   const { lessons, done } = data;
   const finished = lessons.filter((l) => done.has(l.id)).length;
@@ -59,7 +55,7 @@ export default function LearnPage() {
           </div>
           <div className="k-row">
             <div>
-              <h2>Plain-language investing guides</h2>
+              <h2>Investing guide</h2>
               <p className="k-label k-gap">
                 {finished} of {lessons.length} {lessons.length === 1 ? "guide" : "guides"} finished
                 <span className="k-pct"> · {percent}%</span>

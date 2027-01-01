@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Icon } from "@/components/app/Icon";
+import { Loading } from "@/components/app/Loading";
 import { NoHistory } from "@/components/app/NoHistory";
-import { labelCase } from "@/components/app/AppShell";
 import { useSession } from "@/components/Session";
 import {
   createWallet,
@@ -14,16 +14,21 @@ import {
   listAssets,
   listPlans,
   listPortfolios,
+  listTransactions,
   type Asset,
   type AssetChange,
   type Plan,
   type Portfolio,
   type Wallet,
+  type WalletTransaction,
 } from "@/lib/api";
 import { day, naira, wholeNaira } from "@/lib/format";
 import { CLASS_LABEL, priceOf as price, signed } from "@/lib/markets";
 import { monthlyAmount } from "@/lib/plans";
+import { settled, usePageData } from "@/lib/usePageData";
 import { Term } from "@/components/app/Term";
+import { EyeButton, Masked, useAmountsVisible } from "@/components/app/Amounts";
+import { WALLET_PANEL_ID, WalletPanel } from "@/components/app/WalletPeek";
 
 interface Data {
   portfolios: Portfolio[];
@@ -31,37 +36,38 @@ interface Data {
   plans: Plan[];
   assets: Asset[];
   changes: AssetChange[];
+  transactions: WalletTransaction[];
 }
 
-async function load(): Promise<Data> {
-  const [portfolios, wallet, plans, assets, changes] = await Promise.allSettled([
+async function load(shown: Data | null): Promise<Data> {
+  const [portfolios, wallet, plans, assets, changes, transactions] = await Promise.allSettled([
     listPortfolios(),
     getWallet(),
     listPlans(),
     listAssets(),
     listAssetChanges(),
+    listTransactions(),
   ]);
   return {
-    portfolios: portfolios.status === "fulfilled" ? portfolios.value : [],
-    wallet: wallet.status === "fulfilled" ? wallet.value : null,
-    plans: plans.status === "fulfilled" ? plans.value : [],
-    assets: assets.status === "fulfilled" ? assets.value : [],
-    changes: changes.status === "fulfilled" ? changes.value : [],
+    portfolios: settled(portfolios, shown?.portfolios, []),
+    wallet: settled(wallet, shown?.wallet, null),
+    plans: settled(plans, shown?.plans, []),
+    assets: settled(assets, shown?.assets, []),
+    changes: settled(changes, shown?.changes, []),
+    transactions: settled(transactions, shown?.transactions, []),
   };
 }
 
 export default function DashboardPage() {
   const { account } = useSession();
-  const [data, setData] = useState<Data | null>(null);
+  const { data, refresh } = usePageData("dashboard", load);
   const [adding, setAdding] = useState(false);
   const [amount, setAmount] = useState("10000");
   const [fundError, setFundError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
-
-  const refresh = useCallback(() => load().then(setData), []);
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
+  // One switch for every amount on this page. Percentages, names and market prices always show.
+  const [visible, toggleVisible] = useAmountsVisible();
+  const [walletOpen, setWalletOpen] = useState(false);
 
   const view = useMemo(() => {
     if (!data) return null;
@@ -70,9 +76,8 @@ export default function DashboardPage() {
     const gain = value - invested;
     const returnPercent = invested > 0 ? (gain / invested) * 100 : 0;
     const active = data.plans.filter((p) => p.status === "ACTIVE");
-    const next = [...active].sort((a, b) => a.nextRun.localeCompare(b.nextRun))[0];
     const asOf = data.assets.map((a) => a.priceAsOf).filter((d): d is string => d !== null).sort().at(-1) ?? null;
-    return { invested, value, gain, returnPercent, active, next, asOf };
+    return { invested, value, gain, returnPercent, active, asOf };
   }, [data]);
 
   const markets = useMemo(() => {
@@ -110,10 +115,10 @@ export default function DashboardPage() {
     }
   }
 
-  if (!data || !view || !account) return <div className="k-dash" aria-busy="true" />;
+  if (!data || !view || !account) return <Loading />;
 
   const split = splitRows(data.portfolios);
-  const nextPortfolio = view.next ? data.portfolios.find((p) => p.id === view.next!.portfolioId) : undefined;
+  const balance = data.wallet?.balance ?? 0;
   const hasPortfolio = data.portfolios.length > 0;
   const goalSet = account.targetAmount > 0;
   const goalPercent = goalSet ? Math.min(100, Math.round((view.value / account.targetAmount) * 100)) : 0;
@@ -126,17 +131,22 @@ export default function DashboardPage() {
             <span className="k-label">
               <Term k="portfolio-value" />
             </span>
-            {view.asOf && <span className="k-label">Close, {day(view.asOf)}</span>}
+            <span className="k-hero-end">
+              {view.asOf && <span className="k-label">Close, {day(view.asOf)}</span>}
+              <EyeButton visible={visible} onToggle={toggleVisible} />
+            </span>
           </div>
           <div className="k-row">
-            <p className="k-hero-value">{naira(view.value)}</p>
+            <p className="k-hero-value">
+              <Masked visible={visible}>{naira(view.value)}</Masked>
+            </p>
           </div>
           <div className="k-row">
             {hasPortfolio ? (
               <span className={`k-chip ${view.gain >= 0 ? "lime" : "loss"}`}>
                 <Icon name={view.gain >= 0 ? "up" : "down"} size={14} />
-                {signed(view.returnPercent)} ({view.gain >= 0 ? "+" : "-"}
-                {naira(Math.abs(view.gain))})
+                {signed(view.returnPercent)}
+                {visible && ` (${view.gain >= 0 ? "+" : "-"}${naira(Math.abs(view.gain))})`}
               </span>
             ) : (
               <span className="k-label">Nothing invested yet</span>
@@ -144,7 +154,6 @@ export default function DashboardPage() {
             <Link href="/invest" className="k-btn light k-desk">
               Invest now
             </Link>
-            <span className="k-label k-phone">Cash: {wholeNaira(data.wallet?.balance ?? 0)}</span>
           </div>
         </div>
 
@@ -167,16 +176,16 @@ export default function DashboardPage() {
           </Link>
         </nav>
 
-        <div className="k-card k-cash k-desk">
+        {/* The wallet is its own card on every screen size: cash waiting to be invested is not part of the portfolio's value. */}
+        <div className="k-card k-cash">
           <div className="k-row">
             <span className="k-label">
               <Term k="available-cash" />
             </span>
-            <span className="k-dot">
-              <Icon name="wallet" size={18} />
-            </span>
           </div>
-          <p className="k-big">{data.wallet ? naira(data.wallet.balance) : naira(0)}</p>
+          <p className="k-big">
+            <Masked visible={visible}>{naira(balance)}</Masked>
+          </p>
           {adding ? (
             <form onSubmit={addMoney} className="k-addform">
               <label>
@@ -198,9 +207,14 @@ export default function DashboardPage() {
               )}
             </form>
           ) : (
-            <button type="button" className="k-link" onClick={() => setAdding(true)}>
-              Add simulated money
-            </button>
+            <div className="k-cash-links">
+              <button type="button" className="k-link k-desk" onClick={() => setAdding(true)}>
+                Add simulated money
+              </button>
+              <button type="button" className="k-link" aria-expanded={walletOpen} aria-controls={WALLET_PANEL_ID} onClick={() => setWalletOpen((v) => !v)}>
+                {walletOpen ? "Hide activity" : "Show activity"}
+              </button>
+            </div>
           )}
         </div>
 
@@ -210,7 +224,9 @@ export default function DashboardPage() {
           </span>
           {view.active.length ? (
             <>
-              <p className="k-big">{wholeNaira(view.active.reduce((s, p) => s + monthlyAmount(p), 0))}</p>
+              <p className="k-big">
+                <Masked visible={visible}>{wholeNaira(view.active.reduce((s, p) => s + monthlyAmount(p), 0))}</Masked>
+              </p>
               <span className="k-chip gain">{view.active.length} active</span>
             </>
           ) : (
@@ -229,7 +245,7 @@ export default function DashboardPage() {
             {goalSet && <span className="k-goalpct">{goalPercent}%</span>}
           </div>
           <div>
-            <p className="k-mid-value">{goalSet ? compactNaira(view.value) : "Not set"}</p>
+            <p className="k-mid-value">{goalSet ? <Masked visible={visible}>{compactNaira(view.value)}</Masked> : "Not set"}</p>
             <div className="k-meter" aria-hidden="true">
               <div style={{ width: `${goalPercent}%` }} />
             </div>
@@ -241,11 +257,21 @@ export default function DashboardPage() {
             <Term k="return">Return so far</Term>
           </span>
           <p className="k-big">{hasPortfolio ? signed(view.returnPercent) : "None yet"}</p>
-          <span className="k-label tight">{hasPortfolio ? `On ${wholeNaira(view.invested)} invested` : "Buy a portfolio to start"}</span>
+          <span className="k-label tight">
+            {hasPortfolio ? (
+              <>
+                On <Masked visible={visible}>{wholeNaira(view.invested)}</Masked> invested
+              </>
+            ) : (
+              "Buy a portfolio to start"
+            )}
+          </span>
         </div>
+
+        {walletOpen && <WalletPanel visible={visible} balance={balance} plans={data.plans} transactions={data.transactions} />}
       </section>
 
-      <section aria-label="Portfolios and plans" className="k-mid">
+      <section aria-label="Portfolios" className="k-mid">
         <div className="k-card k-chart">
           {split ? (
             <>
@@ -268,7 +294,9 @@ export default function DashboardPage() {
                         </small>
                       </span>
                       <span className="k-split-fig">
-                        <strong>{wholeNaira(r.value)}</strong>
+                        <strong>
+                          <Masked visible={visible}>{wholeNaira(r.value)}</Masked>
+                        </strong>
                         <span className={`k-chip ${tone(r.ret)}`}>{signed(tone(r.ret) === "quiet" ? 0 : r.ret)}</span>
                       </span>
                       <div className="k-split-track" aria-hidden="true">
@@ -301,50 +329,11 @@ export default function DashboardPage() {
             </div>
           )}
         </div>
-
-        <div className="k-stack k-desk">
-          <div className="k-card dark k-risk">
-            <div>
-              <span className="k-label">
-                <Term k="risk-profile" />
-              </span>
-              <p className="k-mid-value">{account.riskProfile ? labelCase(account.riskProfile) : "Not set yet"}</p>
-              {!account.riskProfile && <p className="k-label">Five quick questions tune the mix Kernel suggests for you.</p>}
-              <Link href="/invest?tab=build" className="k-accent-link">
-                {account.riskProfile ? "Retake the quiz" : "Take the risk quiz"}
-              </Link>
-            </div>
-          </div>
-
-          <div className="k-card k-next">
-            <div className="k-row">
-              <span className="k-title">Next auto-invest</span>
-              {view.next && <span className="k-chip quiet">{day(view.next.nextRun.slice(0, 10))}</span>}
-            </div>
-            {view.next ? (
-              <div className="k-row">
-                <div>
-                  <p className="k-title">{nextPortfolio?.name ?? `Portfolio ${view.next.portfolioId}`}</p>
-                  <p className="k-sub">{view.next.frequency === "WEEKLY" ? "Every week" : "Every month"}</p>
-                </div>
-                <span className="k-mid-value">{naira(view.next.amount)}</span>
-              </div>
-            ) : (
-              <div className="k-empty small">
-                <p className="k-empty-title">Nothing scheduled</p>
-                <p>A plan invests a set amount for you every week or month, so you never have to time the market.</p>
-                <Link href="/plans" className="k-btn dark small">
-                  Set up auto-invest
-                </Link>
-              </div>
-            )}
-          </div>
-        </div>
       </section>
 
       <section aria-label="Markets" className="k-card k-table">
         <div className="k-table-head">
-          <h2>Markets today</h2>
+          <h2>{view.asOf ? "Markets at the last close" : "Markets"}</h2>
           <div className="k-search k-desk">
             <Icon name="search" size={18} />
             <input

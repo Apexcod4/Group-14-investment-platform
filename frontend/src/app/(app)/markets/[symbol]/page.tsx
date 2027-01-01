@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import { Loading } from "@/components/app/Loading";
 import { NoHistory } from "@/components/app/NoHistory";
 import { getHistory, listAssetChanges, listAssets, listPortfolios, type Asset, type AssetChange, type PricePoint, type Portfolio } from "@/lib/api";
-import { day, naira } from "@/lib/format";
-import { CLASS_LABEL, priceOf, signed } from "@/lib/markets";
+import { day, naira, wholeNaira } from "@/lib/format";
+import { CLASS_LABEL, MIN_ORDER, priceOf, signed } from "@/lib/markets";
 import { Term } from "@/components/app/Term";
+import { settled, usePageData } from "@/lib/usePageData";
 
 /** Each range asks for a number of closing prices; the real number of trading days in it varies. */
 const RANGES = [
@@ -21,10 +23,18 @@ const W = 600;
 const H = 180;
 
 interface Data {
-  asset: Asset | null;
-  change: AssetChange | undefined;
-  position: { units: number; value: number } | null;
-  loaded: boolean;
+  assets: Asset[];
+  changes: AssetChange[];
+  portfolios: Portfolio[];
+}
+
+async function load(shown: Data | null): Promise<Data> {
+  const [assets, changes, portfolios] = await Promise.allSettled([listAssets(), listAssetChanges(), listPortfolios()]);
+  return {
+    assets: settled(assets, shown?.assets, []),
+    changes: settled(changes, shown?.changes, []),
+    portfolios: settled(portfolios, shown?.portfolios, []),
+  };
 }
 
 /** Turns closes into an SVG line and the area under it, scaled to fill the chart. */
@@ -41,29 +51,20 @@ function chartPaths(points: PricePoint[]) {
 export default function AssetDetailPage() {
   const { symbol: raw } = useParams<{ symbol: string }>();
   const symbol = decodeURIComponent(raw).toUpperCase();
-  const [data, setData] = useState<Data | null>(null);
+  // One memory for every asset page: the lists are the same, so opening a second asset is instant too.
+  const { data: lists } = usePageData("asset", load);
   const [range, setRange] = useState<RangeKey>("1W");
   const [history, setHistory] = useState<PricePoint[] | null>(null);
 
-  useEffect(() => {
-    let live = true;
-    Promise.allSettled([listAssets(), listAssetChanges(), listPortfolios()]).then(([assets, changes, portfolios]) => {
-      if (!live) return;
-      const asset = assets.status === "fulfilled" ? (assets.value.find((a) => a.symbol === symbol) ?? null) : null;
-      const held = (portfolios.status === "fulfilled" ? portfolios.value : ([] as Portfolio[]))
-        .flatMap((p) => p.holdings)
-        .filter((h) => h.symbol === symbol);
-      setData({
-        asset,
-        change: changes.status === "fulfilled" ? changes.value.find((c) => c.symbol === symbol) : undefined,
-        position: held.length ? { units: held.reduce((s, h) => s + h.units, 0), value: held.reduce((s, h) => s + h.valueNaira, 0) } : null,
-        loaded: true,
-      });
-    });
-    return () => {
-      live = false;
+  const data = useMemo(() => {
+    if (!lists) return null;
+    const held = lists.portfolios.flatMap((p) => p.holdings).filter((h) => h.symbol === symbol);
+    return {
+      asset: lists.assets.find((a) => a.symbol === symbol) ?? null,
+      change: lists.changes.find((c) => c.symbol === symbol),
+      position: held.length ? { units: held.reduce((s, h) => s + h.units, 0), value: held.reduce((s, h) => s + h.valueNaira, 0) } : null,
     };
-  }, [symbol]);
+  }, [lists, symbol]);
 
   useEffect(() => {
     let live = true;
@@ -80,7 +81,7 @@ export default function AssetDetailPage() {
   const chart = useMemo(() => (history && history.length >= 2 ? chartPaths(history) : null), [history]);
   const delta = history && history.length >= 2 ? ((history[history.length - 1].close - history[0].close) / history[0].close) * 100 : null;
 
-  if (!data) return <div className="k-dash" aria-busy="true" />;
+  if (!data) return <Loading />;
 
   const a = data.asset;
   if (!a) {
@@ -159,7 +160,7 @@ export default function AssetDetailPage() {
                 <p>
                   {isBond
                     ? "Fixed income pays a steady yield on a sample price, so there is nothing to chart. The yield is shown on the right."
-                    : "The chart appears once Kernel has a few days of closing prices. You can still buy at today's price."}
+                    : "The chart appears once Kernel has a few days of closing prices. You can still buy at the price shown."}
                 </p>
               </div>
             )
@@ -208,7 +209,7 @@ export default function AssetDetailPage() {
         ) : (
           <div className="k-empty small k-desk">
             <p className="k-empty-title">You don&apos;t hold {a.symbol} yet</p>
-            <p>Buy any amount to start a position. It will show here with its value and units.</p>
+            <p>Buy at least {wholeNaira(MIN_ORDER)} to start a position. It will show here with its value and units.</p>
           </div>
         )}
         <div className="k-tiles two k-desk">

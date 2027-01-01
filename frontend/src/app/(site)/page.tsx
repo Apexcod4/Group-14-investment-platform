@@ -1,8 +1,10 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { Logo } from "@/components/Logo";
 import { LandingActions } from "@/components/LandingActions";
+import { GuestPreview } from "@/components/GuestPreview";
 import type { Asset, AssetChange } from "@/lib/api";
-import { CLASS_LABEL, priceOf, signed } from "@/lib/markets";
+import { priceNote, priceOf, signed } from "@/lib/markets";
 
 export const dynamic = "force-dynamic";
 
@@ -17,20 +19,60 @@ async function get<T>(path: string): Promise<T | null> {
   }
 }
 
-/** An example split, shown for illustration. Prices beside it come from the real asset list when the server is up. */
+/** Three sample assets for the phone ticker strip. Prices come from the real asset list when the server is up. */
 const SAMPLE_MIX: { symbol: string; fallback: Asset["assetClass"]; share: number; colour: string }[] = [
   { symbol: "MTNN", fallback: "NG_STOCK", share: 45, colour: "#111312" },
   { symbol: "VOO", fallback: "ETF", share: 35, colour: "#94c291" },
-  { symbol: "FGN28", fallback: "FIXED_INCOME", share: 20, colour: "#f5c52b" },
+  { symbol: "FGNBOND", fallback: "FIXED_INCOME", share: 20, colour: "#f5c52b" },
 ];
 
-export default async function Landing() {
-  const [assets, changes] = await Promise.all([get<Asset[]>("/api/assets"), get<AssetChange[]>("/api/assets/changes")]);
+type Market = Promise<[Asset[] | null, AssetChange[] | null]>;
+
+/**
+ * The three asset tiles. This part waits for the server on its own: <Suspense> below sends the rest of the page
+ * straight away, shows the tiles without prices, and swaps these in when the answer arrives.
+ */
+async function Ticker({ market }: { market: Market }) {
+  const [assets, changes] = await market;
   const changeOf = new Map((changes ?? []).map((c) => [c.symbol, c]));
   const rows = SAMPLE_MIX.map((m) => {
     const asset = assets?.find((a) => a.symbol === m.symbol) ?? assets?.find((a) => a.assetClass === m.fallback) ?? null;
     return { ...m, asset, change: asset ? changeOf.get(asset.symbol) : undefined };
   });
+  return <Tiles rows={rows} />;
+}
+
+type TileRow = { symbol: string; asset: Asset | null; change?: AssetChange };
+
+function Tiles({ rows }: { rows: TileRow[] }) {
+  return (
+    <div className="k-land-ticker" aria-label="Sample assets">
+      {rows.map((r) => (
+        <div key={r.symbol} className="k-land-tile">
+          <span className="k-land-sym">{r.asset?.symbol ?? r.symbol}</span>
+          {r.asset && <span className="k-land-muted">{priceOf(r.asset)}</span>}
+          {r.asset &&
+            (r.change ? (
+              <span className={`k-land-move ${r.change.changePercent >= 0 ? "gain" : "loss"}`}>{signed(r.change.changePercent)}</span>
+            ) : r.asset.assetClass === "FIXED_INCOME" ? (
+              <span className="k-land-move gain">{(r.asset.dividendYield * 100).toFixed(1)}% yr</span>
+            ) : null)}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+const NOT_LIVE = "Prices are for practice, not live.";
+
+async function PriceNote({ market }: { market: Market }) {
+  const [assets] = await market;
+  return assets?.length ? priceNote(assets) : NOT_LIVE;
+}
+
+export default function Landing() {
+  // Started here but not awaited, so nothing on the page has to wait for it.
+  const market: Market = Promise.all([get<Asset[]>("/api/assets"), get<AssetChange[]>("/api/assets/changes")]);
 
   return (
     <div className="k-land-page">
@@ -66,67 +108,18 @@ export default async function Landing() {
               <Link href="/sign-in?mode=register" className="k-land-btn sage big">
                 Start practicing free
               </Link>
-              <a href="#markets" className="k-land-btn ghost big">
-                Explore markets
+              <a href="#try" className="k-land-btn ghost big">
+                Try a budget
               </a>
             </div>
           </div>
 
-          <div id="markets" className="k-land-markets">
-          <div className="k-land-card k-land-mix">
-            <div className="k-land-row">
-              <h2>Sample starter mix</h2>
-              <span className="k-land-tag">Moderate</span>
-            </div>
-            <div className="k-land-sample">
-              <div className="k-land-row">
-                <span className="k-land-muted">Example split of ₦100,000</span>
-              </div>
-              <div className="k-land-bar" aria-hidden="true">
-                {rows.map((r) => (
-                  <div key={r.symbol} style={{ width: `${r.share}%`, background: r.colour }} />
-                ))}
-              </div>
-            </div>
-            <ul>
-              {rows.map((r) => (
-                <li key={r.symbol}>
-                  <div>
-                    <p className="k-land-sym">{r.asset?.symbol ?? r.symbol}</p>
-                    <p className="k-land-muted">
-                      {r.asset ? CLASS_LABEL[r.asset.assetClass] : CLASS_LABEL[r.fallback]} · {r.share}%
-                    </p>
-                  </div>
-                  {r.asset &&
-                    (r.change ? (
-                      <span className={`k-land-chip ${r.change.changePercent >= 0 ? "gain" : "loss"}`}>
-                        {priceOf(r.asset)} ({signed(r.change.changePercent)})
-                      </span>
-                    ) : r.asset.assetClass === "FIXED_INCOME" ? (
-                      <span className="k-land-chip">{(r.asset.dividendYield * 100).toFixed(1)}% / yr</span>
-                    ) : (
-                      <span className="k-land-chip">{priceOf(r.asset)}</span>
-                    ))}
-                </li>
-              ))}
-            </ul>
-            <p className="k-land-muted">{assets ? "Prices are end-of-day and not live. Bond values are samples." : "Prices show here when the server is running."}</p>
-          </div>
+          <GuestPreview />
 
-          <div className="k-land-ticker" aria-label="Sample assets">
-            {rows.map((r) => (
-              <div key={r.symbol} className="k-land-tile">
-                <span className="k-land-sym">{r.asset?.symbol ?? r.symbol}</span>
-                {r.asset && <span className="k-land-muted">{priceOf(r.asset)}</span>}
-                {r.asset &&
-                  (r.change ? (
-                    <span className={`k-land-move ${r.change.changePercent >= 0 ? "gain" : "loss"}`}>{signed(r.change.changePercent)}</span>
-                  ) : r.asset.assetClass === "FIXED_INCOME" ? (
-                    <span className="k-land-move gain">{(r.asset.dividendYield * 100).toFixed(1)}% yr</span>
-                  ) : null)}
-              </div>
-            ))}
-          </div>
+          <div id="markets" className="k-land-markets">
+            <Suspense fallback={<Tiles rows={SAMPLE_MIX.map((m) => ({ symbol: m.symbol, asset: null }))} />}>
+              <Ticker market={market} />
+            </Suspense>
           </div>
         </section>
 
@@ -140,7 +133,11 @@ export default async function Landing() {
               </svg>
             </span>
             <h2>Real tickers, zero risk</h2>
-            <p>Practice buying NGX stocks, US stocks, ETFs and FGN bonds with simulated cash. Prices are end-of-day, not live.</p>
+            <p>Practice buying NGX stocks, US stocks, ETFs and FGN bonds with simulated cash.{" "}
+              <Suspense fallback={NOT_LIVE}>
+                <PriceNote market={market} />
+              </Suspense>
+            </p>
           </div>
           <div className="k-land-card soft">
             <span className="k-land-icon dark">

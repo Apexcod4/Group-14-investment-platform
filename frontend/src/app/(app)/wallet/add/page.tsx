@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { createWallet, fundWallet, getWallet, type Wallet } from "@/lib/api";
 import { naira } from "@/lib/format";
+import { Loading } from "@/components/app/Loading";
 import { Term } from "@/components/app/Term";
 
 const MIN_FUNDING = 100;
@@ -49,7 +50,7 @@ export default function AddMoneyPage() {
     }
   }
 
-  if (wallet === undefined) return <div className="k-invest" aria-busy="true" />;
+  if (wallet === undefined) return <Loading />;
 
   return (
     <div className="k-invest">
@@ -92,7 +93,7 @@ export default function AddMoneyPage() {
         {added && (
           <div role="status" className="k-success k-next-note">
             <strong>
-              Added {naira(added.amount)}. Your balance is now {naira(added.balance)}.
+              Added {naira(added.amount)}. Your wallet cash is now {naira(added.balance)}.
             </strong>
             <p>What happens next: the money is in your wallet and ready to use. Buy an asset with it, or keep it there for your auto-invest plans.</p>
             <span className="k-row left">
@@ -131,12 +132,12 @@ export default function AddMoneyPage() {
           </p>
         </div>
         <div className="k-newbal">
-          <span className="k-label">New wallet balance</span>
+          <span className="k-label">Wallet cash after</span>
           <strong>{naira(balance + (valid && !added ? amt : 0))}</strong>
         </div>
         <dl className="k-lines k-desk">
           <div>
-            <dt className="k-label">Current balance</dt>
+            <dt className="k-label">Wallet cash now</dt>
             <dd>{naira(balance)}</dd>
           </div>
           <div>
@@ -146,7 +147,7 @@ export default function AddMoneyPage() {
             <dd>{naira(0)}</dd>
           </div>
           <div>
-            <dt className="k-label">New balance</dt>
+            <dt className="k-label">Wallet cash after</dt>
             <dd className="k-accent">{naira(balance + (valid && !added ? amt : 0))}</dd>
           </div>
         </dl>

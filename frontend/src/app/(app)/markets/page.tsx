@@ -1,13 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Icon } from "@/components/app/Icon";
+import { Loading } from "@/components/app/Loading";
 import { NoHistory } from "@/components/app/NoHistory";
 import { getFx, listAssetChanges, listAssets, type Asset, type AssetChange } from "@/lib/api";
 import { day, naira } from "@/lib/format";
 import { CLASS_LABEL, priceOf, signed } from "@/lib/markets";
 import { Term } from "@/components/app/Term";
+import { settled, usePageData } from "@/lib/usePageData";
 
 type Tab = "ALL" | Asset["assetClass"];
 type PhoneTab = "ALL" | "NG_STOCK" | "US" | "FIXED_INCOME";
@@ -34,26 +36,20 @@ interface Data {
   usdNgn: number | null;
 }
 
+async function load(shown: Data | null): Promise<Data> {
+  const [assets, changes, fx] = await Promise.allSettled([listAssets(), listAssetChanges(), getFx()]);
+  return {
+    assets: settled(assets, shown?.assets, []),
+    changes: settled(changes, shown?.changes, []),
+    usdNgn: fx.status === "fulfilled" ? fx.value.usdNgn : (shown?.usdNgn ?? null),
+  };
+}
+
 export default function MarketsPage() {
-  const [data, setData] = useState<Data | null>(null);
+  const { data } = usePageData("markets", load);
   const [tab, setTab] = useState<Tab>("ALL");
   const [phoneTab, setPhoneTab] = useState<PhoneTab>("ALL");
   const [query, setQuery] = useState("");
-
-  useEffect(() => {
-    let live = true;
-    Promise.allSettled([listAssets(), listAssetChanges(), getFx()]).then(([assets, changes, fx]) => {
-      if (!live) return;
-      setData({
-        assets: assets.status === "fulfilled" ? assets.value : [],
-        changes: changes.status === "fulfilled" ? changes.value : [],
-        usdNgn: fx.status === "fulfilled" ? fx.value.usdNgn : null,
-      });
-    });
-    return () => {
-      live = false;
-    };
-  }, []);
 
   const view = useMemo(() => {
     if (!data) return null;
@@ -82,7 +78,7 @@ export default function MarketsPage() {
     return { rows, phoneRows, mover, moverIsNgx: mover?.asset.assetClass === "NG_STOCK", up, down, tracked: moved.length, asOf };
   }, [data, tab, phoneTab, query]);
 
-  if (!data || !view) return <div className="k-dash" aria-busy="true" />;
+  if (!data || !view) return <Loading />;
 
   return (
     <div className="k-dash">

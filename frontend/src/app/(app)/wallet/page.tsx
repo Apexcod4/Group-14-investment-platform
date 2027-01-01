@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Icon } from "@/components/app/Icon";
+import { Loading } from "@/components/app/Loading";
 import { Term } from "@/components/app/Term";
 import { useSession } from "@/components/Session";
 import {
@@ -16,20 +17,12 @@ import {
   type WalletTransaction,
 } from "@/lib/api";
 import { day, naira, wholeNaira } from "@/lib/format";
+import { MIN_ORDER } from "@/lib/markets";
 import { runsWithin } from "@/lib/plans";
+import { settled, usePageData } from "@/lib/usePageData";
+import { describeEntry, newestFirst } from "@/lib/wallet";
 
 const QUICK = [5000, 10000, 25000];
-/** The smallest order on the Invest page; below this, cash can't be invested yet. */
-const MIN_ORDER = 1000;
-/** Plain-language activity for a wallet entry, from the reference the back end stored with it. */
-function describe(t: WalletTransaction): { title: string; method: string } {
-  if (t.reference.startsWith("FUND-")) return { title: "Simulated deposit", method: "Practice top-up" };
-  if (t.reference.startsWith("PORTFOLIO-")) return { title: "Portfolio purchase", method: "Built by Kernel" };
-  const plan = /^PLAN-(\d+)-/.exec(t.reference);
-  if (plan) return { title: "Auto-invest run", method: `Plan ${plan[1]}` };
-  return { title: "Wallet entry", method: t.reference };
-}
-
 /**
  * The next step that fits the wallet right now: a warning when auto-invest needs more than the cash,
  * a prompt to add money when there's too little to invest, or a prompt to invest when cash is sitting idle.
@@ -97,24 +90,33 @@ function Nudge({ balance, left, busy, onAdd }: { balance: number; left: number; 
   );
 }
 
+interface Data {
+  /** null when the member has no wallet yet */
+  wallet: Wallet | null;
+  transactions: WalletTransaction[];
+  plans: Plan[];
+}
+
+async function load(shown: Data | null): Promise<Data> {
+  const [wallet, transactions, plans] = await Promise.allSettled([getWallet(), listTransactions(), listPlans()]);
+  return {
+    wallet: settled(wallet, shown?.wallet, null),
+    transactions: settled(transactions, shown?.transactions, []),
+    plans: settled(plans, shown?.plans, []),
+  };
+}
+
+const NO_PLANS: Plan[] = [];
+const NO_ENTRIES: WalletTransaction[] = [];
+
 export default function WalletPage() {
   const { account } = useSession();
-  const [wallet, setWallet] = useState<Wallet | null | undefined>(undefined);
-  const [transactions, setTransactions] = useState<WalletTransaction[]>([]);
-  const [plans, setPlans] = useState<Plan[]>([]);
+  const { data, refresh } = usePageData("wallet", load);
+  const wallet = data?.wallet;
+  const transactions = data?.transactions ?? NO_ENTRIES;
+  const plans = data?.plans ?? NO_PLANS;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  const refresh = useCallback(async () => {
-    const [w, t, p] = await Promise.allSettled([getWallet(), listTransactions(), listPlans()]);
-    setWallet(w.status === "fulfilled" ? w.value : null);
-    setTransactions(t.status === "fulfilled" ? t.value : []);
-    setPlans(p.status === "fulfilled" ? p.value : []);
-  }, []);
-
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
 
   const dueSoon = useMemo(() => {
     const now = Date.now();
@@ -122,7 +124,7 @@ export default function WalletPage() {
   }, [plans]);
 
   const recent = useMemo(
-    () => [...transactions].sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id - a.id).slice(0, 20),
+    () => newestFirst(transactions).slice(0, 20),
     [transactions],
   );
 
@@ -144,7 +146,7 @@ export default function WalletPage() {
     }
   }
 
-  if (wallet === undefined || !account) return <div className="k-dash" aria-busy="true" />;
+  if (wallet === undefined || !account) return <Loading />;
 
   if (wallet === null) {
     return (
@@ -185,40 +187,39 @@ export default function WalletPage() {
             </span>
             <strong>{naira(dueSoon)}</strong>
           </div>
-          <div className="k-actions">
+          <div className="k-actions one">
             <Link href="/wallet/add" className="k-btn sage">
               Add money
-            </Link>
-            <Link href="/invest" className="k-btn outline">
-              Invest this cash
             </Link>
           </div>
         </div>
 
         <div className="k-card k-alloc k-desk">
           <div className="k-row">
-            <h2>Cash and quick top-up</h2>
+            <h2>Wallet cash and quick top-up</h2>
             <span className="k-chip sage">Practice naira</span>
           </div>
-          <div className="k-tiles">
-            <div>
-              <span className="k-label">
-                <Term k="due-auto-invest">Due for auto-invest in 30 days</Term>
-              </span>
-              <p className="k-mid-value">{naira(dueSoon)}</p>
-            </div>
-            <div>
-              <span className="k-label">{left >= 0 ? <Term k="free-to-invest">Free to invest</Term> : <Term k="shortfall" />}</span>
-              <p className={`k-mid-value ${left < 0 ? "loss" : ""}`}>{naira(Math.abs(left))}</p>
-            </div>
-          </div>
-          <p className="k-sum" aria-label={`Available cash ${naira(wallet.balance)}, minus ${naira(dueSoon)} due for auto-invest, ${left >= 0 ? "leaves" : "is short by"} ${naira(Math.abs(left))}`}>
-            <span>{wholeNaira(wallet.balance)} available</span>
+          <p className="k-sum">
+            <span>
+              {wholeNaira(wallet.balance)} <Term k="available-cash">wallet cash</Term>
+            </span>
             <b aria-hidden="true">−</b>
-            <span>{wholeNaira(dueSoon)} due</span>
+            <span className="k-sr">minus</span>
+            <span>
+              {wholeNaira(dueSoon)} <Term k="due-auto-invest">due for auto-invest in 30 days</Term>
+            </span>
             <b aria-hidden="true">=</b>
+            <span className="k-sr">equals</span>
             <span className={left < 0 ? "loss" : "gain"}>
-              {left >= 0 ? `${wholeNaira(left)} free to invest` : `${wholeNaira(-left)} short`}
+              {left >= 0 ? (
+                <>
+                  {wholeNaira(left)} <Term k="free-to-invest">free to invest</Term>
+                </>
+              ) : (
+                <>
+                  {wholeNaira(-left)} <Term k="shortfall">short</Term>
+                </>
+              )}
             </span>
           </p>
             <div className="k-row k-topups">
@@ -278,7 +279,7 @@ export default function WalletPage() {
             </thead>
             <tbody>
               {recent.map((t) => {
-                const d = describe(t);
+                const d = describeEntry(t);
                 const credit = t.type === "CREDIT";
                 return (
                   <tr key={t.id}>
@@ -323,7 +324,7 @@ export default function WalletPage() {
           </span>
         </div>
         {recent.map((t) => {
-          const d = describe(t);
+          const d = describeEntry(t);
           const credit = t.type === "CREDIT";
           return (
             <div key={t.id} className="k-mk-row">

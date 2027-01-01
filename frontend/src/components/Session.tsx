@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { getMe, logout as apiLogout, resetCsrf, type Account } from "@/lib/api";
+import { forgetPages } from "@/lib/snapshots";
 
 interface SessionValue {
   /** undefined while checking, null when signed out */
@@ -23,6 +24,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
 
   const setAccount = useCallback((a: Account | null) => {
     resetCsrf();
+    forgetPages(); // the next person on this browser must never see the last one's pages
     setAccountState(a);
   }, []);
 
@@ -30,6 +32,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     try {
       await apiLogout();
     } finally {
+      forgetPages();
       setAccountState(null);
     }
   }, []);

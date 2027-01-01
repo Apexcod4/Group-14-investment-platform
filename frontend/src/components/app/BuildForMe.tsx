@@ -8,10 +8,9 @@ import {
   type Asset, type Portfolio, type QuizQuestion, type Recommendation, type Wallet,
 } from "@/lib/api";
 import { naira } from "@/lib/format";
-import { CLASS_LABEL } from "@/lib/markets";
+import { CLASS_LABEL, priceNote, RISK_LIMIT, riskOf5, shownLimit } from "@/lib/markets";
+import { Loading } from "./Loading";
 
-/** Highest asset risk (of 10) shown for each quiz result. */
-const RISK_LIMIT: Record<string, number> = { CONSERVATIVE: 4, MODERATE: 7, GROWTH: 10 };
 const PROFILE_LABEL: Record<string, string> = { CONSERVATIVE: "Conservative", MODERATE: "Moderate", GROWTH: "Growth" };
 
 const message = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback);
@@ -34,7 +33,7 @@ export function BuildForMe({ startRetaking = false }: { startRetaking?: boolean 
         <>
           <div className="k-row left k-profilebar">
             <span className="k-chip sage">
-              {PROFILE_LABEL[profile] ?? profile} profile · assets up to risk {RISK_LIMIT[profile]} of 10
+              {PROFILE_LABEL[profile] ?? profile} profile · assets up to risk {shownLimit(RISK_LIMIT[profile])} of 5
             </span>
             <button type="button" className="k-quiet" onClick={() => setRetaking(true)}>
               Retake quiz
@@ -48,7 +47,7 @@ export function BuildForMe({ startRetaking = false }: { startRetaking?: boolean 
 }
 
 /** The same cut-offs the server uses on a score out of 15, applied to a score scaled up from the answers so far. */
-function leaning(answers: (number | undefined)[]): keyof typeof RISK_LIMIT | null {
+function leaning(answers: (number | undefined)[]): string | null {
   const given = answers.filter((a): a is number => a !== undefined);
   if (given.length === 0) return null;
   const scaled = (given.reduce((s, a) => s + a, 0) / given.length) * 5;
@@ -98,7 +97,7 @@ function Quiz({ onDone }: { onDone: (a: Awaited<ReturnType<typeof submitRisk>>) 
         {error}
       </p>
     ) : (
-      <div className="k-invest" aria-busy="true" />
+      <Loading />
     );
   }
 
@@ -186,7 +185,7 @@ function Quiz({ onDone }: { onDone: (a: Awaited<ReturnType<typeof submitRisk>>) 
           {PROFILES.map((k) => (
             <div key={k} className={lean === k ? "k-here" : ""}>
               <dt className="k-label">{PROFILE_LABEL[k]}</dt>
-              <dd>Assets up to risk {RISK_LIMIT[k]} of 10</dd>
+              <dd>Assets up to risk {shownLimit(RISK_LIMIT[k])} of 5</dd>
             </div>
           ))}
         </dl>
@@ -266,6 +265,11 @@ function Builder({ riskLimit }: { riskLimit: number }) {
 
   const bySymbol = new Map(assets.map((a) => [a.symbol, a]));
   const balance = wallet?.balance ?? 0;
+  // Shares are of the whole budget, as on the landing page, so what stays in the wallet gets a share too.
+  const whole = result?.amount ?? 0;
+  const kept = option ? Math.max(0, whole - option.total) : 0;
+  // Shown with one decimal: whole numbers could add up to 98% on screen.
+  const share = (n: number) => (whole > 0 ? (n / whole) * 100 : 0);
   const short = option ? Math.max(0, option.total - balance) : 0;
   // Only what the data supports: dividends and interest, weighted by how much goes into each asset.
   const yieldPct = option
@@ -320,10 +324,10 @@ function Builder({ riskLimit }: { riskLimit: number }) {
             ))}
           </div>
           <p id="budget-hint" className={valid ? "k-label" : "k-label k-warn"}>
-            {valid ? `Assets up to risk ${riskLimit} of 10 are used, based on your quiz.` : `Enter at least ${naira(MIN_BUDGET).replace(".00", "")}.`}
+            {valid ? `Assets up to risk ${shownLimit(riskLimit)} of 5 are used, based on your quiz.` : `Enter at least ${naira(MIN_BUDGET).replace(".00", "")}.`}
           </p>
           <div className="k-row k-walletline">
-            <span className="k-label">Wallet cash available</span>
+            <span className="k-label">Wallet cash</span>
             <strong>{wallet ? naira(wallet.balance) : "…"}</strong>
           </div>
         </section>
@@ -342,7 +346,7 @@ function Builder({ riskLimit }: { riskLimit: number }) {
               </div>
               <p className="k-sub body k-desk">
                 {option
-                  ? `Splits your ${naira(option.total).replace(".00", "")} across ${option.items.length} simulated assets in one click. Dividends and interest only, so it ignores price moves.`
+                  ? `Puts ${naira(option.total).replace(".00", "")} ${option.items.length === 1 ? "into 1 simulated asset" : `across ${option.items.length} simulated assets`} in one click${kept > 0 ? ` and leaves ${naira(kept).replace(".00", "")} of your budget in your wallet` : ""}. The yearly income is on the invested part. Dividends and interest only, so it ignores price moves.`
                   : "Pick a budget to see how Kernel would split it."}
               </p>
               <label className="k-namefield">
@@ -375,7 +379,7 @@ function Builder({ riskLimit }: { riskLimit: number }) {
                 <h2>Suggested portfolio</h2>
                 <p className="k-sub body">{option.reason}</p>
               </div>
-              <span className="k-chip gain">{option.items.length} assets</span>
+              <span className="k-chip gain">{option.items.length} {option.items.length === 1 ? "asset" : "assets"}</span>
             </div>
 
             {result.options.length > 1 && (
@@ -390,8 +394,9 @@ function Builder({ riskLimit }: { riskLimit: number }) {
 
             <div className="k-allocbar" aria-hidden="true">
               {option.items.map((i, n) => (
-                <div key={i.symbol} style={{ width: `${(i.amount / option.total) * 100}%`, background: SWATCH[n % SWATCH.length] }} />
+                <div key={i.symbol} style={{ width: `${share(i.amount)}%`, background: SWATCH[n % SWATCH.length] }} />
               ))}
+              {kept > 0 && <div className="k-kept" style={{ width: `${share(kept)}%` }} />}
             </div>
 
             <ul className="k-holdlist">
@@ -410,22 +415,36 @@ function Builder({ riskLimit }: { riskLimit: number }) {
                         {a && <span className="k-chip outline">{CLASS_LABEL[a.assetClass]}</span>}
                       </div>
                       <span className="k-title k-figures">
-                        {Math.round((i.amount / option.total) * 100)}% · {naira(i.amount)}
+                        {share(i.amount).toFixed(1)}% · {naira(i.amount)}
                       </span>
                     </div>
                     <div className="k-why">
                       <span>Why this?</span>
                       <p>
-                        {a ? `${a.sector}. ` : ""}Risk {i.risk} of 10
-                        {a && a.dividendYield > 0 ? `, pays about ${(a.dividendYield * 100).toFixed(1)}% a year` : ""}. About {i.units} units at today&apos;s price.
+                        {a ? `${a.sector}. ` : ""}Risk {riskOf5(i.risk)} of 5
+                        {a && a.dividendYield > 0 ? `, pays about ${(a.dividendYield * 100).toFixed(1)}% a year` : ""}. About {i.units} units at the price used here.
                       </p>
                     </div>
                   </li>
                 );
               })}
+              {kept > 0 && (
+                <li>
+                  <div className="k-row">
+                    <div className="k-row left">
+                      <i className="k-kept" aria-hidden="true" />
+                      <span className="k-title">Cash kept back</span>
+                    </div>
+                    <span className="k-title k-figures">
+                      {share(kept).toFixed(1)}% · {naira(kept)}
+                    </span>
+                  </div>
+                  <p className="k-sub">Not spent. It stays in your wallet as a safety buffer.</p>
+                </li>
+              )}
             </ul>
             <p className="k-sub">
-              {result.notice} Prices are end-of-day, and US assets are converted to naira at a fixed rate, so units are approximate.
+              {result.notice} {assets.length > 0 ? `${priceNote(assets)} ` : ""}US assets are converted to naira at a fixed rate, so units are approximate.
             </p>
           </>
         ) : (

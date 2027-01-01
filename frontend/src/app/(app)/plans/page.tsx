@@ -1,14 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Icon } from "@/components/app/Icon";
+import { Loading } from "@/components/app/Loading";
 import { useSession } from "@/components/Session";
 import { changePlan, createPlan, listPlans, listPortfolios, type Frequency, type Plan, type PlanStatus, type Portfolio } from "@/lib/api";
 import { naira, wholeNaira, when } from "@/lib/format";
 import { monthlyAmount, runsWithin } from "@/lib/plans";
+import { MIN_PLAN } from "@/lib/markets";
 import { validatePlan } from "@/lib/plan-rules";
 import { Term } from "@/components/app/Term";
+import { settled, usePageData } from "@/lib/usePageData";
 
 const STATUS: Record<PlanStatus, { label: string; chip: string }> = {
   ACTIVE: { label: "Active", chip: "gain" },
@@ -21,10 +24,23 @@ const STATUS: Record<PlanStatus, { label: string; chip: string }> = {
 const OPEN: PlanStatus[] = ["ACTIVE", "PAUSED", "SUSPENDED"];
 const weekday = (iso: string) => new Intl.DateTimeFormat("en-NG", { weekday: "long" }).format(new Date(iso));
 
+interface Data {
+  plans: Plan[];
+  portfolios: Portfolio[];
+}
+
+async function load(shown: Data | null): Promise<Data> {
+  const [plans, portfolios] = await Promise.allSettled([listPlans(), listPortfolios()]);
+  return { plans: settled(plans, shown?.plans, []), portfolios: settled(portfolios, shown?.portfolios, []) };
+}
+
+const NO_PORTFOLIOS: Portfolio[] = [];
+
 export default function PlansPage() {
   const { account } = useSession();
-  const [plans, setPlans] = useState<Plan[] | null>(null);
-  const [portfolios, setPortfolios] = useState<Portfolio[]>([]);
+  const { data, refresh } = usePageData("plans", load);
+  const plans = data?.plans ?? null;
+  const portfolios = data?.portfolios ?? NO_PORTFOLIOS;
   const [showForm, setShowForm] = useState(false);
   const [confirming, setConfirming] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -35,18 +51,10 @@ export default function PlansPage() {
   const [frequency, setFrequency] = useState<Frequency>("WEEKLY");
   const [firstRun, setFirstRun] = useState("");
 
-  const refresh = useCallback(async () => {
-    const [p, list] = await Promise.allSettled([listPlans(), listPortfolios()]);
-    setPlans(p.status === "fulfilled" ? p.value : []);
-    if (list.status === "fulfilled") {
-      setPortfolios(list.value);
-      setPortfolioId((current) => current || (list.value[0] ? String(list.value[0].id) : ""));
-    }
-  }, []);
-
+  // The form starts on the first portfolio, without changing a choice already made.
   useEffect(() => {
-    void refresh();
-  }, [refresh]);
+    setPortfolioId((current) => current || (portfolios[0] ? String(portfolios[0].id) : ""));
+  }, [portfolios]);
 
   const summary = useMemo(() => {
     const all = plans ?? [];
@@ -105,7 +113,7 @@ export default function PlansPage() {
     }
   }
 
-  if (plans === null || !account) return <div className="k-dash" aria-busy="true" />;
+  if (plans === null || !account) return <Loading />;
 
   return (
     <div className="k-dash">
@@ -169,7 +177,7 @@ export default function PlansPage() {
               </label>
               <label>
                 <span className="k-label">Amount in naira</span>
-                <input type="number" inputMode="decimal" min="0" step="0.01" required value={amount} onChange={(e) => setAmount(e.target.value)} />
+                <input type="number" inputMode="decimal" min={MIN_PLAN} step="0.01" required value={amount} onChange={(e) => setAmount(e.target.value)} />
               </label>
               <label>
                 <span className="k-label">How often</span>

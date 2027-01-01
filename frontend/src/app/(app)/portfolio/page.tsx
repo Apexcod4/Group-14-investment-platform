@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { labelCase } from "@/components/app/AppShell";
+import { Loading } from "@/components/app/Loading";
 import { useSession } from "@/components/Session";
 import { getPerformance, listAssets, listPortfolios, type Asset, type Performance, type Portfolio } from "@/lib/api";
 import { day, naira, wholeNaira } from "@/lib/format";
 import { Term } from "@/components/app/Term";
+import { settled, usePageData } from "@/lib/usePageData";
 
 type AssetClass = Asset["assetClass"];
 
@@ -36,19 +38,21 @@ const CONCENTRATION: Record<Performance["concentration"], string> = {
   GOOD: "Well spread",
 };
 
+interface Data {
+  portfolios: Portfolio[];
+  assets: Asset[];
+}
+
+async function load(shown: Data | null): Promise<Data> {
+  const [portfolios, assets] = await Promise.allSettled([listPortfolios(), listAssets()]);
+  return { portfolios: settled(portfolios, shown?.portfolios, []), assets: settled(assets, shown?.assets, []) };
+}
+
 export default function PortfolioPage() {
   const { account } = useSession();
-  const [portfolios, setPortfolios] = useState<Portfolio[] | null>(null);
-  const [assets, setAssets] = useState<Asset[]>([]);
+  const { data } = usePageData("portfolio", load);
   const [selected, setSelected] = useState<number | "all">("all");
   const [perf, setPerf] = useState<Performance | null>(null);
-
-  useEffect(() => {
-    void Promise.allSettled([listPortfolios(), listAssets()]).then(([p, a]) => {
-      setPortfolios(p.status === "fulfilled" ? p.value : []);
-      setAssets(a.status === "fulfilled" ? a.value : []);
-    });
-  }, []);
 
   useEffect(() => {
     setPerf(null);
@@ -57,7 +61,8 @@ export default function PortfolioPage() {
   }, [selected]);
 
   const view = useMemo(() => {
-    if (!portfolios) return null;
+    if (!data) return null;
+    const { portfolios, assets } = data;
     const chosen = selected === "all" ? portfolios : portfolios.filter((p) => p.id === selected);
     const bySymbol = new Map<string, Asset>(assets.map((a) => [a.symbol, a]));
     const rows = new Map<string, Row>();
@@ -90,9 +95,10 @@ export default function PortfolioPage() {
       return { ...c, value: v, share: total > 0 ? (v / total) * 100 : 0 };
     }).filter((c) => c.value > 0);
     return { holdings, invested, value, gain, returnPercent: invested > 0 ? (gain / invested) * 100 : 0, asOf, allocation };
-  }, [portfolios, assets, selected]);
+  }, [data, selected]);
 
-  if (!portfolios || !view || !account) return <div className="k-dash" aria-busy="true" />;
+  if (!data || !view || !account) return <Loading />;
+  const { portfolios } = data;
 
   if (portfolios.length === 0) {
     return (

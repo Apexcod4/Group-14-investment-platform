@@ -2,34 +2,36 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { Loading } from "@/components/app/Loading";
 import { usePageTitle } from "@/components/app/PageTitle";
 import { completeLesson, listCompletedLessons, listLessons, type Lesson } from "@/lib/api";
+import { settled, usePageData } from "@/lib/usePageData";
+
+interface Data {
+  lessons: Lesson[];
+  done: number[];
+}
+
+async function load(shown: Data | null): Promise<Data> {
+  const [lessons, done] = await Promise.allSettled([listLessons(), listCompletedLessons()]);
+  return { lessons: settled(lessons, shown?.lessons, []), done: settled(done, shown?.done, []) };
+}
 
 export default function LessonPage() {
   const { id: raw } = useParams<{ id: string }>();
   const id = Number(raw);
-  const [lessons, setLessons] = useState<Lesson[] | null>(null);
-  const [done, setDone] = useState<number[]>([]);
+  // One memory for every guide, so "Next" opens at once.
+  const { data, update } = usePageData("lesson", load);
+  const lessons = data?.lessons ?? null;
+  const done = data?.done ?? [];
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const index0 = lessons?.findIndex((l) => l.id === id) ?? -1;
   usePageTitle(lessons && index0 >= 0 ? lessons[index0].title : null);
 
-  useEffect(() => {
-    let live = true;
-    Promise.allSettled([listLessons(), listCompletedLessons()]).then(([l, d]) => {
-      if (!live) return;
-      setLessons(l.status === "fulfilled" ? l.value : []);
-      setDone(d.status === "fulfilled" ? d.value : []);
-    });
-    return () => {
-      live = false;
-    };
-  }, []);
-
-  if (lessons === null) return <div className="k-dash" aria-busy="true" />;
+  if (lessons === null) return <Loading />;
 
   const index = lessons.findIndex((l) => l.id === id);
   const lesson = lessons[index];
@@ -54,7 +56,7 @@ export default function LessonPage() {
     setBusy(true);
     setError(null);
     try {
-      setDone(await completeLesson(lesson.id));
+      update({ lessons: lessons ?? [], done: await completeLesson(lesson.id) });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save your progress. Try again.");
     } finally {
