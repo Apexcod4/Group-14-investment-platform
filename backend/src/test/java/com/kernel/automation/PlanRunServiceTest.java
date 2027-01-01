@@ -42,7 +42,7 @@ class PlanRunServiceTest {
     private InvestPlan duePlan(long id) {
         InvestPlan plan = InvestPlan.create(10L, new BigDecimal("5000"), Frequency.WEEKLY, NOW.minusHours(1));
         ReflectionTestUtils.setField(plan, "id", id);
-        when(repo.findById(id)).thenReturn(Optional.of(plan));
+        when(repo.findByIdForUpdate(id)).thenReturn(Optional.of(plan));
         return plan;
     }
 
@@ -82,8 +82,8 @@ class PlanRunServiceTest {
     @Test
     void thirdFailureSuspendsThePlanAndSaysSoInTheEvent() {
         InvestPlan plan = duePlan(1);
-        plan.recordFailure();
-        plan.recordFailure();
+        plan.recordFailure(NOW);
+        plan.recordFailure(NOW);
         ReflectionTestUtils.setField(plan, "nextRun", NOW.minusHours(1)); // due again
         due(plan);
         when(executor.execute(plan)).thenReturn(ExecutionResult.INSUFFICIENT_FUNDS);
@@ -127,5 +127,20 @@ class PlanRunServiceTest {
         due();
         assertThat(service.runDuePlans()).isEqualTo(new RunSummary(0, 0, 0, 0));
         verify(executor, never()).execute(any());
+    }
+
+    @Test
+    void aDisabledOwnersRunIsSkippedWithoutCountingAsAFailure() {
+        InvestPlan plan = duePlan(1);
+        due(plan);
+        when(executor.execute(plan)).thenReturn(ExecutionResult.ACCOUNT_DISABLED);
+
+        RunSummary summary = service.runDuePlans();
+
+        assertThat(summary).isEqualTo(new RunSummary(1, 0, 0, 0));
+        assertThat(plan.getFailedRuns()).isZero();
+        assertThat(plan.getStatus()).isEqualTo(PlanStatus.ACTIVE);
+        assertThat(plan.getNextRun()).isEqualTo(NOW.minusHours(1).plusWeeks(1));
+        verify(events, never()).publishEvent(any(Object.class));
     }
 }

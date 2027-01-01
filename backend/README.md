@@ -48,15 +48,15 @@ Tests run on an in-memory H2 database (profile `test`), so no PostgreSQL is need
 |---|---|
 | `GET /api/assets` | the asset catalog. `priceAsOf` is the date of the current price, or null for a sample value |
 | `GET /api/assets/{symbol}/history?limit=30` | the latest closing prices for one asset, oldest first, for charts |
-| `POST /api/recommendations` with `{"amount": 50000, "riskLimit": 6}` | up to three portfolio options with a "Why this?" reason each. `riskLimit` (1 to 10) is optional and leaves out riskier assets |
+| `POST /api/recommendations` with `{"amount": 50000, "riskLimit": 6}` | members only. Up to three portfolio options with a "Why this?" reason each, for up to NGN 1,000,000,000. `riskLimit` (1 to 10) is optional and leaves out riskier assets |
 | `GET /api/auth/csrf`, `POST /api/auth/register\|login\|logout` | sign-up and sign-in. Send the CSRF token in the named header on every write to an account route |
 | `GET /api/me`, `PUT /api/me/profile`, `PUT /api/me/goals`, `POST /api/me/risk` | the signed-in member's profile, goals and risk quiz (`GET /api/risk/questions`) |
 | `GET /api/lessons`, `/api/admin/users`, `/api/admin/lessons` | learning hub, and administrator tools (ADMIN only) |
 | `GET /api/lessons/completed`, `POST /api/lessons/{id}/complete` | which lessons the signed-in member has finished; marking one done is safe to repeat |
 | `POST /api/wallet/create` | create a wallet |
-| `POST /api/wallet/fund?amount=5000` | add money (minimum 100). Send the same `reference` to retry safely |
+| `POST /api/wallet/fund?amount=5000` | add money (minimum 100). Send the same `reference` (up to 40 characters) to retry safely; it only has to be unique among your own top-ups |
 | `GET /api/wallet`, `GET /api/wallet/transactions` | balance and history |
-| `POST /api/portfolios` with `{"name":"Starter","items":[{"symbol":"GTCO","amount":3000}]}`, `GET /api/portfolios`, `GET /api/portfolios/{id}` | buy a portfolio from the wallet (units are worked out on the server), list and read your own |
+| `POST /api/portfolios` with `{"name":"Starter","items":[{"symbol":"GTCO","amount":3000}]}`, `GET /api/portfolios`, `GET /api/portfolios/{id}` | buy a portfolio from the wallet, at least NGN 1,000 per asset (units are worked out on the server), list and read your own |
 | `GET /api/portfolios/{id}/performance` | gain, percent return and concentration of your own portfolio, from its real holdings (no Sharpe ratio yet) |
 | `GET /api/fx` | the dollar-to-naira rate Kernel uses (configuration, not live) |
 | `GET /api/plans` | every plan on your own portfolios, soonest run first |
@@ -81,7 +81,11 @@ Never put a real key in a file that is committed.
 Plans are checked on a schedule (hourly by default). When `AUTOMATION_ENABLED=true`, each due plan takes its amount from
 the portfolio owner's wallet, splits it by the portfolio's target weights and adds the units to the holdings, in one
 transaction. A wallet that is short counts as a failed run, and a plan is suspended after repeated failures.
-It is off by default. `AUTOMATION_CRON` changes how often it runs (Spring cron format).
+While an administrator has disabled the owner, runs are skipped: nothing is charged and it is not a failed run.
+The smallest plan is NGN 100. A slice too small to buy a millionth of a unit goes to the largest slice instead.
+A plan whose runs were missed (it was paused, or the server was off) is charged at most once and then carries on from the
+next date in the future; resuming a paused plan charges nothing for the gap. A first run in the past is refused.
+It is off by default on your own computer and on in `render.yaml`. `AUTOMATION_CRON` changes how often it runs (Spring cron format).
 
 ## Currencies
 
@@ -91,9 +95,10 @@ of 1500 is only a placeholder. The rate is not live data.
 
 ## Accounts and sign-in
 
-The account routes, the wallet (`/api/wallet`) and plans (`/api/plans`) need a session, and writes need the CSRF token.
+The account routes, the wallet (`/api/wallet`), plans (`/api/plans`), portfolios and full recommendations need a session, and writes need the CSRF token.
 The wallet is always the signed-in member's own (no `userId` parameter). Plans can only be created for, and read or
-changed on, the member's own portfolios; anyone else gets 404. Assets, recommendations and analytics stay open.
+changed on, the member's own portfolios; anyone else gets 404. Assets, the guest preview
+(`/api/recommendations/preview`, which never calls the AI service) and analytics stay open.
 Still to move over: recommendations could read the wallet balance and the member's quiz result.
 
 To create the first administrator, set `ADMIN_EMAIL` and `ADMIN_PASSWORD` (12 characters or more) before the first start.

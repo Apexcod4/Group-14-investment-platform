@@ -25,7 +25,7 @@ services:
         value: "true"
       - key: USD_NGN_RATE
         value: "1500"
-      - key: AUTOMATION_ENABLED
-        value: "false"
+      - key: AUTOMATION_ENABLED # hourly; if the free plan is asleep, a due plan runs at the next check after it wakes
+        value: "true"
       - key: JAVA_TOOL_OPTIONS # the free plan has 512 MB of memory
         value: "-XX:MaxRAMPercentage=70 -XX:+UseSerialGC"

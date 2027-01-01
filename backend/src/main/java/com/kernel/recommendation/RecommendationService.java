@@ -1,6 +1,7 @@
 package com.kernel.recommendation;
 
 import com.kernel.asset.Asset;
+import com.kernel.common.Formatting;
 import com.kernel.common.FxRates;
 import com.kernel.asset.AssetRepository;
 import java.math.BigDecimal;
@@ -19,6 +20,9 @@ public class RecommendationService {
 
     /** Assets are rated 1 to 5 in the database; the engine and its risk labels use 1 to 10. */
     static final int RISK_SCALE_FACTOR = 2;
+
+    /** Far above any practice budget. Without a ceiling, one request could make the server write out a huge number. */
+    static final BigDecimal MAX_AMOUNT = new BigDecimal("1000000000");
 
     private final AssetRepository assets;
     private final AllocationStrategy strategy;
@@ -41,22 +45,11 @@ public class RecommendationService {
 
     /** @param riskLimit highest asset risk to consider, 1 to 10 (for example from the member's risk quiz); null means no limit */
     public List<RecommendationOption> recommend(BigDecimal cash, Integer riskLimit) {
-        if (cash == null || cash.signum() <= 0) {
-            throw new IllegalArgumentException("Amount must be more than zero.");
-        }
+        requireValidAmount(cash);
         if (riskLimit != null && (riskLimit < 1 || riskLimit > 10)) {
             throw new IllegalArgumentException("Risk limit must be between 1 and 10.");
         }
-        List<Candidate> candidates = assets.findAll().stream()
-                .filter(a -> a.getLastPrice().signum() > 0)
-                .map(this::toCandidate)
-                .filter(c -> riskLimit == null || c.risk() <= riskLimit)
-                .toList();
-        if (candidates.isEmpty()) {
-            throw new IllegalArgumentException("No assets fit that risk limit.");
-        }
-
-        List<RecommendationOption> options = strategy.recommend(candidates, cash);
+        List<RecommendationOption> options = strategy.recommend(candidates(riskLimit), cash);
 
         // If the AI service fails once, skip it for the rest of this request instead of waiting for every option.
         boolean aiUnavailable = !reasons.isConfigured();
@@ -74,6 +67,38 @@ public class RecommendationService {
             result.add(option.withReason(reason == null || reason.isBlank() ? FallbackReason.of(option) : reason));
         }
         return result;
+    }
+
+    /**
+     * The engine's options with the built-in explanations only. Used for visitors who have not signed in,
+     * so anonymous traffic never calls the paid AI service.
+     */
+    public List<RecommendationOption> recommendWithoutAi(BigDecimal cash) {
+        requireValidAmount(cash);
+        return strategy.recommend(candidates(null), cash).stream()
+                .map(o -> o.withReason(FallbackReason.of(o)))
+                .toList();
+    }
+
+    private static void requireValidAmount(BigDecimal cash) {
+        if (cash == null || cash.signum() <= 0) {
+            throw new IllegalArgumentException("Amount must be more than zero.");
+        }
+        if (cash.compareTo(MAX_AMOUNT) > 0) {
+            throw new IllegalArgumentException("Enter an amount up to NGN " + Formatting.money(MAX_AMOUNT) + ".");
+        }
+    }
+
+    private List<Candidate> candidates(Integer riskLimit) {
+        List<Candidate> candidates = assets.findAll().stream()
+                .filter(a -> a.getLastPrice().signum() > 0)
+                .map(this::toCandidate)
+                .filter(c -> riskLimit == null || c.risk() <= riskLimit)
+                .toList();
+        if (candidates.isEmpty()) {
+            throw new IllegalArgumentException("No assets fit that risk limit.");
+        }
+        return candidates;
     }
 
     private Candidate toCandidate(Asset a) {

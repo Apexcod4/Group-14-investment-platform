@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.kernel.asset.Asset;
 import com.kernel.asset.AssetRepository;
+import com.kernel.common.Formatting;
 import com.kernel.common.FxRates;
 import com.kernel.wallet.WalletService;
 import java.math.BigDecimal;
@@ -26,6 +27,12 @@ import org.springframework.web.server.ResponseStatusException;
 public class PortfolioService {
 
     static final int MAX_ITEMS = 30;
+
+    /**
+     * Smallest amount for one asset, the same as MIN_ORDER on the screens. Units are kept to 6 decimal places,
+     * so without a minimum a few kobo of an expensive share would take the money and give 0 units.
+     */
+    static final BigDecimal MIN_ORDER = new BigDecimal("1000");
 
     public record Item(String symbol, BigDecimal amount) {}
 
@@ -65,8 +72,9 @@ public class PortfolioService {
         return new ResponseStatusException(HttpStatus.BAD_REQUEST, message);
     }
 
+    /** @param ownPick true when the member chose the asset, so the wallet entry is not described as built by Kernel */
     @Transactional
-    public PortfolioView create(Long userId, String name, List<Item> items) {
+    public PortfolioView create(Long userId, String name, List<Item> items, boolean ownPick) {
         if (name == null || name.isBlank() || name.strip().length() > 120) {
             throw bad("Give the portfolio a name of up to 120 characters.");
         }
@@ -82,6 +90,12 @@ public class PortfolioService {
             }
             bySymbol.merge(item.symbol().strip().toUpperCase(), item.amount(), BigDecimal::add);
         }
+
+        bySymbol.forEach((symbol, amount) -> {
+            if (amount.compareTo(MIN_ORDER) < 0) {
+                throw bad("The smallest order is NGN " + Formatting.money(MIN_ORDER) + " for each asset. " + symbol + " is below that.");
+            }
+        });
 
         Map<String, Asset> found = new LinkedHashMap<>();
         for (String symbol : bySymbol.keySet()) {
@@ -104,7 +118,7 @@ public class PortfolioService {
         }
 
         // Pay first: if the wallet is missing or short, this throws and nothing below is saved.
-        wallet.debit(userId, total, "PORTFOLIO-" + UUID.randomUUID());
+        wallet.debit(userId, total, (ownPick ? "ORDER-" : "PORTFOLIO-") + UUID.randomUUID());
 
         Portfolio portfolio = portfolios.save(new Portfolio(userId, name.strip(), weightsJson));
         bySymbol.forEach((symbol, amount) -> {

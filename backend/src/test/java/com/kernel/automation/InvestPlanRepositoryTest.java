@@ -44,7 +44,7 @@ class InvestPlanRepositoryTest {
 
     @Test
     void savesAndReloadsAPlan() {
-        InvestPlan saved = service.create(portfolioId, new BigDecimal("2500.50"), Frequency.MONTHLY, NOW);
+        InvestPlan saved = plans.save(InvestPlan.create(portfolioId, new BigDecimal("2500.50"), Frequency.MONTHLY, NOW));
 
         InvestPlan loaded = plans.findById(saved.getId()).orElseThrow();
         assertThat(loaded.getAmount()).isEqualByComparingTo("2500.50");
@@ -55,9 +55,9 @@ class InvestPlanRepositoryTest {
 
     @Test
     void findsOnlyActivePlansThatAreDue() {
-        InvestPlan dueNow = service.create(portfolioId, BigDecimal.TEN, Frequency.WEEKLY, NOW.minusDays(1));
-        InvestPlan later = service.create(portfolioId, BigDecimal.TEN, Frequency.WEEKLY, NOW.plusDays(1));
-        InvestPlan paused = service.create(portfolioId, BigDecimal.TEN, Frequency.WEEKLY, NOW.minusDays(1));
+        InvestPlan dueNow = plans.save(InvestPlan.create(portfolioId, new BigDecimal("1000"), Frequency.WEEKLY, NOW.minusDays(1)));
+        InvestPlan later = plans.save(InvestPlan.create(portfolioId, new BigDecimal("1000"), Frequency.WEEKLY, NOW.plusDays(1)));
+        InvestPlan paused = plans.save(InvestPlan.create(portfolioId, new BigDecimal("1000"), Frequency.WEEKLY, NOW.minusDays(1)));
         service.pause(paused.getId());
 
         List<InvestPlan> due = plans.findByStatusAndNextRunLessThanEqual(PlanStatus.ACTIVE, NOW);
@@ -69,7 +69,7 @@ class InvestPlanRepositoryTest {
 
     @Test
     void statusChangesArePersisted() {
-        InvestPlan plan = service.create(portfolioId, BigDecimal.TEN, Frequency.WEEKLY, NOW);
+        InvestPlan plan = plans.save(InvestPlan.create(portfolioId, new BigDecimal("1000"), Frequency.WEEKLY, NOW));
         service.pause(plan.getId());
         assertThat(plans.findById(plan.getId()).orElseThrow().getStatus()).isEqualTo(PlanStatus.PAUSED);
         service.cancel(plan.getId());

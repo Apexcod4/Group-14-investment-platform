@@ -36,7 +36,8 @@ public class RecommendationController {
         this.service = service;
     }
 
-    // TODO (after login exists): read the wallet balance for the signed-in user instead of taking an amount.
+    // Members only (see AccountSecurityConfig): each call can use the paid AI service.
+    // TODO: read the wallet balance and the saved quiz result for the signed-in user instead of taking them from the request.
     @PostMapping
     public Response recommend(@Valid @RequestBody Request request) {
         List<OptionResponse> options = service.recommend(request.amount(), request.riskLimit()).stream()

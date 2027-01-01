@@ -78,13 +78,13 @@ public class GeminiClient implements ReasonProvider {
                 .append("give legal or tax advice. Use only the facts given.\n\n")
                 .append("Option: ").append(option.name()).append("\n")
                 .append("Client wallet: NGN ").append(Formatting.money(cash)).append("\n")
-                .append("Overall risk: ").append(option.riskScore()).append("/10 (")
+                .append("Overall risk: ").append(Formatting.riskOutOf5(option.riskScore())).append(" of 5 (")
                 .append(Formatting.riskLevel(option.riskScore())).append(")\n")
                 .append("Allocation:\n");
         for (RecommendedItem i : option.items()) {
             prompt.append("- ").append(i.candidate().name())
                     .append(": NGN ").append(Formatting.money(i.amount()))
-                    .append(", risk ").append(i.candidate().risk()).append("/10")
+                    .append(", risk ").append(Formatting.riskOutOf5(BigDecimal.valueOf(i.candidate().risk()))).append(" of 5")
                     .append(", expected income ").append(i.candidate().incomeRatePercent()).append("% a year\n");
         }
         return prompt.toString();

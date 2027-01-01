@@ -25,7 +25,9 @@ public class PortfolioController {
 
     public record ItemRequest(@NotBlank String symbol, @NotNull BigDecimal amount) {}
 
-    public record CreateRequest(@NotBlank @Size(max = 120) String name, @NotEmpty List<@Valid ItemRequest> items) {}
+    public record CreateRequest(@NotBlank @Size(max = 120) String name, @NotEmpty List<@Valid ItemRequest> items,
+                                /* true when the member chose the asset themselves; left out means Kernel suggested it */
+                                boolean ownPick) {}
 
     private final PortfolioService service;
     private final CurrentUser currentUser;
@@ -40,7 +42,7 @@ public class PortfolioController {
     public PortfolioService.PortfolioView create(Authentication auth, @Valid @RequestBody CreateRequest r) {
         List<PortfolioService.Item> items = r.items().stream()
                 .map(i -> new PortfolioService.Item(i.symbol(), i.amount())).toList();
-        return service.create(currentUser.id(auth), r.name(), items);
+        return service.create(currentUser.id(auth), r.name(), items, r.ownPick());
     }
 
     @GetMapping

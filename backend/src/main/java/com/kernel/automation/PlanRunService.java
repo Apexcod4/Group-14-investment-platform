@@ -65,20 +65,27 @@ public class PlanRunService {
     }
 
     private Outcome runOne(Long id, LocalDateTime now) {
-        InvestPlan plan = plans.findById(id).orElse(null);
-        // Re-check inside the transaction: the investor may have paused or cancelled it meanwhile.
+        InvestPlan plan = plans.findByIdForUpdate(id).orElse(null);
+        // Re-check now that the row is locked: the investor may have paused or cancelled it meanwhile.
         if (plan == null || plan.getStatus() != PlanStatus.ACTIVE || plan.getNextRun().isAfter(now)) {
             return Outcome.SKIPPED;
         }
 
         ExecutionResult result = executor.execute(plan);
         if (result == ExecutionResult.SUCCESS) {
-            plan.recordSuccess();
+            plan.recordSuccess(now);
             plans.save(plan);
             return Outcome.SUCCEEDED;
         }
 
-        plan.recordFailure();
+        if (result == ExecutionResult.ACCOUNT_DISABLED) {
+            // Not the plan's fault, so it is not a failed run. It carries on if the account is enabled again.
+            plan.skipRun(now);
+            plans.save(plan);
+            return Outcome.SKIPPED;
+        }
+
+        plan.recordFailure(now);
         plans.save(plan);
         events.publishEvent(new PlanRunFailedEvent(
                 plan.getId(), plan.getFailedRuns(), plan.getStatus() == PlanStatus.SUSPENDED));

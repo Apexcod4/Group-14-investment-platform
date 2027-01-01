@@ -15,7 +15,7 @@ spring:
 server:
   port: ${PORT:8080}
   error:
-    include-message: always   # our own messages, such as "Insufficient funds", reach the screens
+    include-message: always   # our own messages, such as "Insufficient funds", reach the screens. SafeErrorAttributes hides all others
   servlet:
     session:
       timeout: 30m
@@ -45,3 +45,7 @@ kernel:
   recommendation:
     min-amount: 1000                     # lowest naira amount per asset (assets have no minimum column yet)
     max-per-band: 3                      # most assets used from one risk band
+    guest:                               # the landing-page preview for visitors who have not signed in
+      min-amount: 5000                   # smallest budget a visitor can try, in naira
+      max-amount: 1000000                # largest budget a visitor can try, in naira
+      max-items: 3                       # holdings shown; the rest are counted, not listed

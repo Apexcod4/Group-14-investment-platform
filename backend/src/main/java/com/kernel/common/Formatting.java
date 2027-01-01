@@ -20,6 +20,11 @@ public final class Formatting {
         return part.multiply(BigDecimal.valueOf(100)).divide(whole, 2, RoundingMode.HALF_UP);
     }
 
+    /** The engine's 1 to 10 risk as members see it: 1 to 5, like the asset ratings. 3.5 becomes "1.8". */
+    public static String riskOutOf5(BigDecimal risk) {
+        return risk.divide(BigDecimal.TWO, 1, RoundingMode.HALF_UP).toPlainString();
+    }
+
     /** Risk is on a 1 to 10 scale: up to 3 is LOW, up to 6 is MEDIUM, above that HIGH. */
     public static String riskLevel(BigDecimal risk) {
         return risk.compareTo(new BigDecimal("3")) <= 0 ? "LOW"

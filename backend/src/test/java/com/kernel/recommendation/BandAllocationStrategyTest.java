@@ -97,4 +97,50 @@ class BandAllocationStrategyTest {
     void rejectsAZeroBandLimit() {
         assertThatThrownBy(() -> new BandAllocationStrategy(0)).isInstanceOf(IllegalArgumentException.class);
     }
+
+    /** Three assets in every band, like the real catalogue. */
+    private static List<Candidate> fullCatalogue() {
+        List<Candidate> all = new ArrayList<>();
+        for (int i = 1; i <= 4; i++) {
+            all.add(asset("LOW" + i, 2, "1" + i));
+            all.add(asset("MID" + i, 6, String.valueOf(i)));
+            all.add(asset("HIGH" + i, 8, "0." + i));
+        }
+        return all;
+    }
+
+    @Test
+    void smallBudgetsAreStillInvestedAndRiskStillRises() {
+        for (int cash = 1250; cash <= 60000; cash += 50) {
+            List<RecommendationOption> options = strategy.recommend(fullCatalogue(), BigDecimal.valueOf(cash));
+
+            assertThat(options).as("NGN %d", cash).isNotEmpty();
+            BigDecimal previousRisk = BigDecimal.ZERO;
+            for (RecommendationOption o : options) {
+                double share = o.total().doubleValue() / cash;
+                assertThat(share).as("%s invests its share of NGN %d", o.name(), cash).isBetween(0.79, 0.8001);
+                assertThat(o.items()).allMatch(i -> i.amount().compareTo(i.candidate().minAmount()) >= 0);
+                assertThat(o.riskScore()).as("%s at NGN %d", o.name(), cash).isGreaterThan(previousRisk);
+                previousRisk = o.riskScore();
+            }
+        }
+    }
+
+    @Test
+    void tenThousandNairaGivesABalancedOptionThatIsNotAllBonds() {
+        RecommendationOption balanced = strategy.recommend(fullCatalogue(), new BigDecimal("10000")).get(1);
+
+        assertThat(balanced.name()).isEqualTo("Balanced");
+        assertThat(balanced.items()).extracting(i -> i.candidate().risk()).contains(2, 6, 8);
+    }
+
+    @Test
+    void theSmallestBudgetBuysOneSafeAssetAndIsOfferedOnce() {
+        List<RecommendationOption> options = strategy.recommend(fullCatalogue(), new BigDecimal("1000"));
+
+        assertThat(options).hasSize(1);
+        assertThat(options.get(0).items()).hasSize(1);
+        assertThat(options.get(0).items().get(0).candidate().risk()).isEqualTo(2);
+        assertThat(options.get(0).total()).isEqualByComparingTo("1000");
+    }
 }

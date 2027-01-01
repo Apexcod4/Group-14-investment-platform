@@ -5,11 +5,13 @@ import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
 /** The rules for registering, signing in and keeping an account's details. */
@@ -23,16 +25,18 @@ public class AccountService {
     private final RiskProfileRepository risks;
     private final PasswordEncoder passwords;
     private final Clock clock;
+    private final TransactionTemplate transactions;
 
     /** Checked against when the email is unknown, so unknown and wrong-password take equally long. */
     private final String dummyHash;
 
     public AccountService(UserAccountRepository users, RiskProfileRepository risks,
-                          PasswordEncoder passwords, Clock clock) {
+                          PasswordEncoder passwords, Clock clock, TransactionTemplate transactions) {
         this.users = users;
         this.risks = risks;
         this.passwords = passwords;
         this.clock = clock;
+        this.transactions = transactions;
         this.dummyHash = passwords.encode(UUID.randomUUID().toString());
     }
 
@@ -56,24 +60,32 @@ public class AccountService {
         return users.saveAndFlush(UserAccount.investor(name.strip(), normalized, passwords.encode(password)));
     }
 
+    /**
+     * Checking a password is slow on purpose, so it happens before the account is locked: many guesses at once then
+     * cannot tie up the database. The decision is made after locking, one attempt at a time, on fresh values, so
+     * guesses sent together are all counted and none gets through once the limit is reached.
+     */
     public UserAccount login(String email, String password) {
-        var found = users.findByEmail(normalize(email));
-        boolean matched = passwords.matches(password, found.map(UserAccount::getPasswordHash).orElse(dummyHash));
-        if (found.isEmpty()) {
-            throw signInFailed();
-        }
-        UserAccount account = found.get();
+        String normalized = normalize(email);
+        String hash = users.findByEmail(normalized).map(UserAccount::getPasswordHash).orElse(dummyHash);
+        boolean matched = passwords.matches(password, hash);
+        // The failure is thrown out here: thrown inside, it would undo the count of wrong passwords.
+        return transactions.execute(tx -> decide(normalized, matched)).orElseThrow(AccountService::signInFailed);
+    }
+
+    private Optional<UserAccount> decide(String normalizedEmail, boolean matched) {
+        UserAccount account = users.findByEmailForUpdate(normalizedEmail).orElse(null);
         LocalDateTime now = LocalDateTime.now(clock);
-        if (!account.isEnabled() || account.isLocked(now)) {
-            throw signInFailed();
+        if (account == null || !account.isEnabled() || account.isLocked(now)) {
+            return Optional.empty();
         }
-        if (!matched) {
+        if (matched) {
+            account.recordSuccessfulLogin();
+        } else {
             account.recordFailedLogin(now);
-            users.save(account);
-            throw signInFailed();
         }
-        account.recordSuccessfulLogin();
-        return users.save(account);
+        users.save(account);
+        return matched ? Optional.of(account) : Optional.empty();
     }
 
     public UserAccount current(String email) {
@@ -81,14 +93,21 @@ public class AccountService {
                 .orElseThrow(() -> problem(HttpStatus.UNAUTHORIZED, "Please sign in again."));
     }
 
+    private UserAccount currentForUpdate(String email) {
+        return users.findByEmailForUpdate(email)
+                .orElseThrow(() -> problem(HttpStatus.UNAUTHORIZED, "Please sign in again."));
+    }
+
+    @Transactional
     public UserAccount updateProfile(String email, AccountRequests.ProfileUpdate in) {
-        UserAccount account = current(email);
+        UserAccount account = currentForUpdate(email);
         account.updateProfile(in.name().strip(), in.experience(), in.currency());
         return users.save(account);
     }
 
+    @Transactional
     public UserAccount updateGoals(String email, AccountRequests.GoalsUpdate in) {
-        UserAccount account = current(email);
+        UserAccount account = currentForUpdate(email);
         account.updateGoals(in.budget(), in.targetAmount(), in.horizonMonths(), in.goal().strip());
         return users.save(account);
     }
@@ -112,8 +131,9 @@ public class AccountService {
     }
 
     /** Disables or re-enables a member. Administrators, and the caller's own account, are protected. */
+    @Transactional
     public UserAccount setEnabled(String callerEmail, Long id, boolean enabled) {
-        UserAccount target = users.findById(id)
+        UserAccount target = users.findByIdForUpdate(id)
                 .orElseThrow(() -> problem(HttpStatus.NOT_FOUND, "Account not found."));
         if (target.getId().equals(current(callerEmail).getId()) || target.isAdmin()) {
             throw problem(HttpStatus.BAD_REQUEST, "Administrator accounts cannot be disabled here.");

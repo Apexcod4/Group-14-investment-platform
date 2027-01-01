@@ -103,7 +103,7 @@ class PortfolioApiTest {
         mvc.perform(get("/api/portfolios")).andExpect(status().isUnauthorized());
 
         var created = mvc.perform(post("/api/portfolios").session(ada).with(csrf()).contentType(JSON)
-                        .content(body("Mine", "[{\"symbol\":\"GTCO\",\"amount\":600}]")))
+                        .content(body("Mine", "[{\"symbol\":\"GTCO\",\"amount\":1000}]")))
                 .andExpect(status().isCreated()).andReturn();
         String id = com.fasterxml.jackson.databind.json.JsonMapper.builder().build()
                 .readTree(created.getResponse().getContentAsString()).get("id").asText();
@@ -150,5 +150,22 @@ class PortfolioApiTest {
                 .andExpect(jsonPath("$.concentrationPercent").value(org.hamcrest.Matchers.closeTo(75.0, 0.5)))
                 .andExpect(jsonPath("$.concentration").value("HIGH"));
         mvc.perform(get("/api/portfolios/" + id + "/performance").session(bola)).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void anOrderTooSmallToBuyAnythingIsRefusedAndCostsNothing() throws Exception {
+        var s = registerWithWallet("pf-tiny@example.com", "10000");
+        for (String items : new String[] {"[{\"symbol\":\"AAPL\",\"amount\":0.01}]", "[{\"symbol\":\"GTCO\",\"amount\":999.99}]",
+                "[{\"symbol\":\"GTCO\",\"amount\":5000},{\"symbol\":\"VOO\",\"amount\":1}]"}) {
+            mvc.perform(post("/api/portfolios").session(s).with(csrf()).contentType(JSON).content(body("Tiny", items)))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(r -> assertThat(r.getResolvedException()).hasMessageContaining("smallest order"));
+        }
+        mvc.perform(get("/api/wallet").session(s)).andExpect(jsonPath("$.balance").value(10000));
+        // the same asset listed twice counts as one order
+        mvc.perform(post("/api/portfolios").session(s).with(csrf()).contentType(JSON)
+                        .content(body("Twice", "[{\"symbol\":\"VOO\",\"amount\":500},{\"symbol\":\"voo\",\"amount\":500}]")))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.holdings[0].units").value(org.hamcrest.Matchers.greaterThan(0.0)));
     }
 }

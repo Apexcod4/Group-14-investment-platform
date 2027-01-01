@@ -42,7 +42,7 @@ class GeminiClientTest {
 
         assertThat(prompt).contains("Option: Balanced")
                 .contains("NGN 50,000.00")
-                .contains("Treasury bill: NGN 10,000.00, risk 2/10")
+                .contains("Treasury bill: NGN 10,000.00, risk 1.0 of 5")
                 .contains("Do not promise returns");
     }
 

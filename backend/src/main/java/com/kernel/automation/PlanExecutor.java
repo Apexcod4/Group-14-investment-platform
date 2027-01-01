@@ -9,7 +9,8 @@ package com.kernel.automation;
  *   <li>Part 4 (portfolio): add the bought units to the holdings.
  * </ul>
  *
- * <p>Return {@link ExecutionResult#INSUFFICIENT_FUNDS} when the wallet cannot cover the plan.
+ * <p>Return {@link ExecutionResult#INSUFFICIENT_FUNDS} when the wallet cannot cover the plan,
+ * and {@link ExecutionResult#ACCOUNT_DISABLED} when the owner may not trade.
  * Throw an exception only for unexpected errors: the run is rolled back and retried on the next tick.
  */
 public interface PlanExecutor {

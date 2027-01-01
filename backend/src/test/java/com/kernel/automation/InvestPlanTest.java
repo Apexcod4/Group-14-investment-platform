@@ -40,8 +40,8 @@ class InvestPlanTest {
     @Test
     void successMovesToTheNextRunAndClearsFailures() {
         InvestPlan plan = newPlan();
-        plan.recordFailure();
-        plan.recordSuccess();
+        plan.recordFailure(START);
+        plan.recordSuccess(START);
         assertThat(plan.getFailedRuns()).isZero();
         assertThat(plan.getNextRun()).isEqualTo(START.plusWeeks(2)); // failure moved it once, success again
         assertThat(plan.getStatus()).isEqualTo(PlanStatus.ACTIVE);
@@ -50,10 +50,10 @@ class InvestPlanTest {
     @Test
     void threeFailuresInARowSuspendThePlan() {
         InvestPlan plan = newPlan();
-        plan.recordFailure();
-        plan.recordFailure();
+        plan.recordFailure(START);
+        plan.recordFailure(START);
         assertThat(plan.getStatus()).isEqualTo(PlanStatus.ACTIVE);
-        plan.recordFailure();
+        plan.recordFailure(START);
         assertThat(plan.getStatus()).isEqualTo(PlanStatus.SUSPENDED);
         assertThat(plan.getFailedRuns()).isEqualTo(InvestPlan.MAX_FAILED_RUNS);
     }
@@ -61,11 +61,11 @@ class InvestPlanTest {
     @Test
     void aSuccessBetweenFailuresResetsTheCount() {
         InvestPlan plan = newPlan();
-        plan.recordFailure();
-        plan.recordFailure();
-        plan.recordSuccess();
-        plan.recordFailure();
-        plan.recordFailure();
+        plan.recordFailure(START);
+        plan.recordFailure(START);
+        plan.recordSuccess(START);
+        plan.recordFailure(START);
+        plan.recordFailure(START);
         assertThat(plan.getStatus()).isEqualTo(PlanStatus.ACTIVE);
     }
 
@@ -74,17 +74,17 @@ class InvestPlanTest {
         InvestPlan plan = newPlan();
         plan.pause();
         assertThat(plan.getStatus()).isEqualTo(PlanStatus.PAUSED);
-        plan.resume();
+        plan.resume(START);
         assertThat(plan.getStatus()).isEqualTo(PlanStatus.ACTIVE);
     }
 
     @Test
     void resumingASuspendedPlanClearsFailures() {
         InvestPlan plan = newPlan();
-        plan.recordFailure();
-        plan.recordFailure();
-        plan.recordFailure();
-        plan.resume();
+        plan.recordFailure(START);
+        plan.recordFailure(START);
+        plan.recordFailure(START);
+        plan.resume(START);
         assertThat(plan.getStatus()).isEqualTo(PlanStatus.ACTIVE);
         assertThat(plan.getFailedRuns()).isZero();
     }
@@ -92,7 +92,7 @@ class InvestPlanTest {
     @Test
     void cannotPauseOrResumeInTheWrongState() {
         InvestPlan plan = newPlan();
-        assertThatThrownBy(plan::resume).isInstanceOf(IllegalStateException.class); // already active
+        assertThatThrownBy(() -> plan.resume(START)).isInstanceOf(IllegalStateException.class); // already active
         plan.pause();
         assertThatThrownBy(plan::pause).isInstanceOf(IllegalStateException.class); // already paused
     }
@@ -102,7 +102,7 @@ class InvestPlanTest {
         InvestPlan plan = newPlan();
         plan.cancel();
         assertThat(plan.getStatus()).isEqualTo(PlanStatus.CANCELLED);
-        assertThatThrownBy(plan::resume).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> plan.resume(START)).isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(plan::pause).isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(plan::cancel).isInstanceOf(IllegalStateException.class);
     }
@@ -111,7 +111,39 @@ class InvestPlanTest {
     void pausedPlanCannotRecordRunResults() {
         InvestPlan plan = newPlan();
         plan.pause();
-        assertThatThrownBy(plan::recordSuccess).isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(plan::recordFailure).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> plan.recordSuccess(START)).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> plan.recordFailure(START)).isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void resumingAfterALongPauseSkipsTheMissedRuns() {
+        InvestPlan plan = newPlan();
+        plan.pause();
+        plan.resume(START.plusWeeks(10).plusDays(1));
+        assertThat(plan.getNextRun()).isEqualTo(START.plusWeeks(11)); // same weekday and time, first one still to come
+    }
+
+    @Test
+    void resumingBeforeTheNextRunLeavesItWhereItWas() {
+        InvestPlan plan = newPlan();
+        plan.pause();
+        plan.resume(START.minusDays(1));
+        assertThat(plan.getNextRun()).isEqualTo(START);
+    }
+
+    @Test
+    void anOverdueRunIsFollowedByOneInTheFuture() {
+        InvestPlan plan = newPlan();
+        plan.recordSuccess(START.plusWeeks(5));
+        assertThat(plan.getNextRun()).isEqualTo(START.plusWeeks(6));
+    }
+
+    @Test
+    void anAmountTooSmallOrFinerThanAKoboIsRefused() {
+        for (String bad : new String[] {"0.01", "99.99", "100.005"}) {
+            assertThatThrownBy(() -> InvestPlan.create(1L, new BigDecimal(bad), Frequency.WEEKLY, START))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+        assertThat(InvestPlan.create(1L, new BigDecimal("100"), Frequency.WEEKLY, START).getAmount()).isEqualByComparingTo("100");
     }
 }

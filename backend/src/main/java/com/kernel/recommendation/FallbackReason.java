@@ -8,8 +8,10 @@ final class FallbackReason {
     private FallbackReason() {}
 
     static String of(RecommendationOption o) {
-        return "Spreads NGN " + Formatting.money(o.total()) + " across " + o.items().size()
-                + " investments with an overall risk of " + o.riskScore() + "/10 ("
+        boolean one = o.items().size() == 1; // a small budget may only stretch to one
+        return (one ? "Puts NGN " : "Spreads NGN ") + Formatting.money(o.total())
+                + (one ? " into 1 investment" : " across " + o.items().size() + " investments")
+                + " with an overall risk of " + Formatting.riskOutOf5(o.riskScore()) + " of 5 ("
                 + Formatting.riskLevel(o.riskScore()) + ").";
     }
 }

@@ -98,6 +98,13 @@ class RecommendationServiceTest {
     }
 
     @Test
+    void refusesAnAmountAboveTheCeiling() {
+        assertThatThrownBy(() -> service.recommend(new BigDecimal("1000000001"))).isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("1,000,000,000.00");
+        assertThatThrownBy(() -> service.recommendWithoutAi(new BigDecimal("1e1000000"))).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     void riskLimitLeavesOutRiskierAssets() {
         when(reasons.isConfigured()).thenReturn(false);
 

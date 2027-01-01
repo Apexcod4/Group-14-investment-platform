@@ -125,12 +125,35 @@ class WalletServiceTest {
     }
 
     @Test
-    void canAffordComparesAgainstTheBalance() {
-        when(wallets.findByUserId(7L)).thenReturn(Optional.of(wallet));
-        when(wallets.findByUserId(99L)).thenReturn(Optional.empty());
+    void debitIfAffordableTakesMoneyOnlyWhenTheBalanceCoversIt() {
+        when(wallets.findByUserIdForUpdate(99L)).thenReturn(Optional.empty());
 
-        assertThat(service.canAfford(7L, new BigDecimal("1000"))).isTrue();
-        assertThat(service.canAfford(7L, new BigDecimal("1000.01"))).isFalse();
-        assertThat(service.canAfford(99L, BigDecimal.ONE)).isFalse();
+        assertThat(service.debitIfAffordable(7L, new BigDecimal("1000.01"), "REF-6")).isFalse();
+        assertThat(service.debitIfAffordable(99L, BigDecimal.ONE, "REF-7")).isFalse();
+        assertThat(wallet.getBalance()).isEqualByComparingTo("1000.00");
+
+        assertThat(service.debitIfAffordable(7L, new BigDecimal("1000"), "REF-8")).isTrue();
+        assertThat(wallet.getBalance()).isEqualByComparingTo("0");
+    }
+
+    @Test
+    void anAmountTooLargeForTheDatabaseIsRefused() {
+        for (String huge : new String[] {"1000000000.01", "1e16", "1e1000000"}) {
+            assertThatThrownBy(() -> service.credit(7L, new BigDecimal(huge), "REF-9"))
+                    .isInstanceOf(ResponseStatusException.class)
+                    .satisfies(e -> assertThat(statusOf(e)).isEqualTo(400));
+        }
+    }
+
+    @Test
+    void aReferenceFromAnotherWalletIsRefusedAndNotReturned() {
+        WalletTransaction someoneElses = new WalletTransaction(2L, WalletTransaction.TYPE_CREDIT,
+                new BigDecimal("250"), "REF-1", "COMPLETED");
+        when(transactions.findByReference("REF-1")).thenReturn(Optional.of(someoneElses));
+
+        assertThatThrownBy(() -> service.credit(7L, new BigDecimal("250"), "REF-1"))
+                .isInstanceOf(ResponseStatusException.class)
+                .satisfies(e -> assertThat(statusOf(e)).isEqualTo(409));
+        assertThat(wallet.getBalance()).isEqualByComparingTo("1000.00");
     }
 }

@@ -35,9 +35,14 @@ public class WalletController {
     /** Lowest amount a user can add in one go (from the Sprint 1 acceptance criteria). */
     static final BigDecimal MIN_FUNDING = new BigDecimal("100");
 
+    /** Longest reference a caller may send. With our prefix added it must still fit the 80-character column. */
+    static final int MAX_REFERENCE = 40;
+
     /**
      * Adds money to the wallet. Amount is in naira, e.g. 5000.
      * Send the same {@code reference} again to retry safely: it will not credit twice.
+     * It is stored with the member's id in front, so two members can use the same one, and nobody can take a
+     * reference that Kernel needs for someone else's plan or purchase.
      * TODO (payment gateway): when a real gateway exists, the reference comes from it, not from here.
      * The wallet is always the signed-in member's own.
      */
@@ -49,8 +54,15 @@ public class WalletController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "The minimum amount you can add is NGN " + MIN_FUNDING.toPlainString());
         }
-        String ref = reference == null || reference.isBlank() ? "FUND-" + UUID.randomUUID() : reference;
-        return walletService.credit(currentUser.id(auth), amount, ref);
+        if (reference != null && reference.length() > MAX_REFERENCE) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "A reference can have at most " + MAX_REFERENCE + " characters");
+        }
+        Long userId = currentUser.id(auth);
+        String ref = reference == null || reference.isBlank()
+                ? "FUND-" + UUID.randomUUID()
+                : "FUND-U" + userId + "-" + reference;
+        return walletService.credit(userId, amount, ref);
     }
 
     @GetMapping("/transactions")

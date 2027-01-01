@@ -115,4 +115,30 @@ class WalletAndPlansOwnershipTest {
         mvc.perform(get("/api/lessons/completed").session(bola)).andExpect(jsonPath("$.length()").value(0));
         mvc.perform(post("/api/lessons/999999/complete").session(ada).with(csrf())).andExpect(status().isNotFound());
     }
+
+    @Test
+    void twoMembersCanUseTheSameReferenceAndARetryIsNotCreditedTwice() throws Exception {
+        var ada = register("ref-a@example.com");
+        var bola = register("ref-b@example.com");
+        for (var member : new MockHttpSession[] {ada, bola}) {
+            mvc.perform(post("/api/wallet/create").session(member).with(csrf())).andExpect(status().isOk());
+            for (int attempt = 0; attempt < 2; attempt++) {
+                mvc.perform(post("/api/wallet/fund").session(member).with(csrf()).param("amount", "500").param("reference", "top-up-1"))
+                        .andExpect(status().isOk());
+            }
+            mvc.perform(get("/api/wallet").session(member)).andExpect(jsonPath("$.balance").value(500));
+            mvc.perform(get("/api/wallet/transactions").session(member)).andExpect(jsonPath("$.length()").value(1));
+        }
+        mvc.perform(post("/api/wallet/fund").session(ada).with(csrf()).param("amount", "500").param("reference", "x".repeat(41)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void aMemberCannotTakeAReferenceKernelUsesForPlans() throws Exception {
+        var ada = register("ref-c@example.com");
+        mvc.perform(post("/api/wallet/create").session(ada).with(csrf())).andExpect(status().isOk());
+        mvc.perform(post("/api/wallet/fund").session(ada).with(csrf()).param("amount", "500").param("reference", "PLAN-1-2030-01-01T09:00"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.reference").value(org.hamcrest.Matchers.startsWith("FUND-U")));
+    }
 }

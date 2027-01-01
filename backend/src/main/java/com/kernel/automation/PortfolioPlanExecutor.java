@@ -3,6 +3,7 @@ package com.kernel.automation;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.kernel.account.UserAccountRepository;
 import com.kernel.asset.Asset;
 import com.kernel.asset.AssetRepository;
 import com.kernel.common.FxRates;
@@ -13,7 +14,9 @@ import com.kernel.portfolio.PortfolioRepository;
 import com.kernel.wallet.WalletService;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import org.springframework.stereotype.Component;
 
@@ -22,7 +25,8 @@ import org.springframework.stereotype.Component;
  * splits it by the portfolio's target weights, and adds the bought units to the holdings.
  *
  * <p>Runs inside the scheduler's per-plan transaction, so the wallet debit and the holdings change
- * succeed or fail together. A wallet that cannot cover the amount returns INSUFFICIENT_FUNDS; anything
+ * succeed or fail together. A disabled owner returns ACCOUNT_DISABLED and is not charged. A wallet that
+ * cannot cover the amount returns INSUFFICIENT_FUNDS; anything
  * unexpected (a portfolio without weights, an asset with no price) throws, which rolls the run back.
  */
 @Component
@@ -34,15 +38,17 @@ public class PortfolioPlanExecutor implements PlanExecutor {
     private final HoldingRepository holdings;
     private final AssetRepository assets;
     private final WalletService wallet;
+    private final UserAccountRepository users;
     private final FxRates fx;
     private final ObjectMapper json;
 
     public PortfolioPlanExecutor(PortfolioRepository portfolios, HoldingRepository holdings, AssetRepository assets,
-                                 WalletService wallet, FxRates fx, ObjectMapper json) {
+                                 WalletService wallet, UserAccountRepository users, FxRates fx, ObjectMapper json) {
         this.portfolios = portfolios;
         this.holdings = holdings;
         this.assets = assets;
         this.wallet = wallet;
+        this.users = users;
         this.fx = fx;
         this.json = json;
     }
@@ -51,22 +57,35 @@ public class PortfolioPlanExecutor implements PlanExecutor {
     public ExecutionResult execute(InvestPlan plan) {
         Portfolio portfolio = portfolios.findById(plan.getPortfolioId())
                 .orElseThrow(() -> new IllegalStateException("Plan " + plan.getId() + " has no portfolio"));
-        Map<String, BigDecimal> split = split(plan.getAmount(), weightsOf(portfolio));
-
-        if (!wallet.canAfford(portfolio.getUserId(), plan.getAmount())) {
-            return ExecutionResult.INSUFFICIENT_FUNDS;
+        if (!users.existsByIdAndEnabledTrue(portfolio.getUserId())) {
+            return ExecutionResult.ACCOUNT_DISABLED;
         }
-        // One reference per scheduled run, so a repeat of the same run can never charge twice.
-        wallet.debit(portfolio.getUserId(), plan.getAmount(), "PLAN-" + plan.getId() + "-" + plan.getNextRun());
 
-        split.forEach((symbol, amount) -> {
+        Map<String, BigDecimal> split = split(plan.getAmount(), weightsOf(portfolio));
+        Map<String, Asset> bought = new LinkedHashMap<>();
+        Map<String, BigDecimal> prices = new LinkedHashMap<>();
+        for (String symbol : split.keySet()) {
             Asset asset = assets.findBySymbol(symbol)
                     .orElseThrow(() -> new IllegalStateException("Unknown asset " + symbol));
             BigDecimal price = fx.toNaira(asset.getCurrency(), asset.getLastPrice());
             if (price.signum() <= 0) {
                 throw new IllegalStateException(symbol + " has no price");
             }
-            BigDecimal units = amount.divide(price, 6, RoundingMode.DOWN);
+            bought.put(symbol, asset);
+            prices.put(symbol, price);
+        }
+        moveSlicesTooSmallToBuy(split, prices);
+
+        // One reference per scheduled run, so a repeat of the same run can never charge twice.
+        String reference = "PLAN-" + plan.getId() + "-" + plan.getNextRun();
+        if (!wallet.debitIfAffordable(portfolio.getUserId(), plan.getAmount(), reference)) {
+            return ExecutionResult.INSUFFICIENT_FUNDS;
+        }
+
+        split.forEach((symbol, amount) -> {
+            Asset asset = bought.get(symbol);
+            BigDecimal price = prices.get(symbol);
+            BigDecimal units = units(amount, price);
             holdings.findByPortfolioIdAndAssetId(portfolio.getId(), asset.getId()).ifPresentOrElse(
                     h -> {
                         h.add(units, price);
@@ -86,6 +105,26 @@ public class PortfolioPlanExecutor implements PlanExecutor {
             return weights;
         } catch (JsonProcessingException | IllegalArgumentException e) {
             throw new IllegalStateException("Portfolio " + portfolio.getId() + " has unreadable target weights", e);
+        }
+    }
+
+    private static BigDecimal units(BigDecimal amount, BigDecimal price) {
+        return amount.divide(price, 6, RoundingMode.DOWN);
+    }
+
+    /**
+     * Units are kept to 6 decimal places, so a few naira of an expensive asset rounds down to nothing.
+     * Such a slice goes to the largest slice that does buy something, so no money is taken for 0 units.
+     */
+    static void moveSlicesTooSmallToBuy(Map<String, BigDecimal> split, Map<String, BigDecimal> prices) {
+        String target = split.keySet().stream()
+                .filter(symbol -> units(split.get(symbol), prices.get(symbol)).signum() > 0)
+                .max(Comparator.comparing(split::get))
+                .orElseThrow(() -> new IllegalStateException("The plan amount is too small to buy anything"));
+        for (String symbol : List.copyOf(split.keySet())) {
+            if (units(split.get(symbol), prices.get(symbol)).signum() == 0) {
+                split.merge(target, split.remove(symbol), BigDecimal::add);
+            }
         }
     }
 
